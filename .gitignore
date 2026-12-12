@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build & PWA generated outputs
+dist/
+dev-dist/
+*.tsbuildinfo
+
+# Test & coverage outputs
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Environment & Dev Signing Secrets (NEVER commit private license keys)
+.env
+.env.local
+.env.*.local
+*.privkey
+*.pem
+.license-private-key*
+secrets/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json

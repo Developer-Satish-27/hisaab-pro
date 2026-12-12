@@ -1,0 +1,1040 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+
+test.describe('HisaabPro Phase 0 PWA & Shell', () => {
+  test('is installable PWA with local assets and works offline after reload', async ({
+    page,
+    context,
+  }) => {
+    const externalRequests: string[] = [];
+    page.on('request', (req) => {
+      const url = req.url();
+      if (
+        !url.startsWith('http://127.0.0.1:4173') &&
+        !url.startsWith('data:') &&
+        !url.startsWith('blob:')
+      ) {
+        externalRequests.push(url);
+      }
+    });
+
+    await page.goto('/');
+
+    // Verify manifest link & standalone display
+    const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
+    expect(manifestHref).toBeTruthy();
+    const manifestRes = await page.request.get(manifestHref ?? '/manifest.webmanifest');
+    expect(manifestRes.ok()).toBe(true);
+    const manifestJson = (await manifestRes.json()) as {
+      display?: string;
+      icons?: Array<{ src: string }>;
+    };
+    expect(manifestJson.display).toBe('standalone');
+    expect(manifestJson.icons?.length).toBeGreaterThanOrEqual(2);
+
+    // Wait for service worker to become active & controlling
+    const swReady = await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      const reg = await navigator.serviceWorker.ready;
+      return Boolean(reg.active);
+    });
+    expect(swReady).toBe(true);
+
+    // Reload once online so SW controls the client cleanly, then go offline
+    await page.reload({ waitUntil: 'networkidle' });
+    const hasController = await page.evaluate(() => Boolean(navigator.serviceWorker.controller));
+    expect(hasController).toBe(true);
+
+    // Verify zero external CDN requests
+    expect(externalRequests).toEqual([]);
+
+    // Go offline and reload
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByTestId('network-status')).toContainText(/Offline|ऑफ़लाइन/);
+
+    // Navigate to another route offline and reload
+    await page.getByRole('menuitem', { name: /Masters|मास्टर्स/ }).click();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: /Masters|मास्टर्स/ })).toBeVisible();
+
+    await context.setOffline(false);
+  });
+
+  test('switches language between EN and HI and persists across reload', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+
+    await page.getByTestId('lang-btn-hi').click();
+    await expect(page.getByRole('heading', { name: 'HisaabPro गेटवे' })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'HisaabPro गेटवे' })).toBeVisible();
+
+    await page.getByTestId('lang-btn-en').click();
+    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+  });
+
+  test('opens shortcuts overlay and handles F4-F9, Ctrl+F8/F9, Esc', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+
+    // Open overlay via '?' and close via Esc
+    await page.keyboard.press('?');
+    await expect(page.getByTestId('shortcuts-help-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('shortcuts-help-modal')).toBeHidden();
+
+    // Open overlay via 'Control+/' and close via Esc
+    await page.keyboard.press('Control+/');
+    await expect(page.getByTestId('shortcuts-help-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('shortcuts-help-modal')).toBeHidden();
+
+    // Test F4 - F9 voucher shortcuts
+    await page.keyboard.press('F4');
+    await expect(page.getByRole('heading', { name: 'Contra Voucher' })).toBeVisible();
+
+    await page.keyboard.press('F5');
+    await expect(page.getByRole('heading', { name: 'Payment Voucher' })).toBeVisible();
+
+    await page.keyboard.press('F6');
+    await expect(page.getByRole('heading', { name: 'Receipt Voucher' })).toBeVisible();
+
+    await page.keyboard.press('F7');
+    await expect(page.getByRole('heading', { name: 'Journal Voucher' })).toBeVisible();
+
+    await page.keyboard.press('F8');
+    await expect(page.getByRole('heading', { name: 'Sales Voucher' })).toBeVisible();
+
+    await page.keyboard.press('F9');
+    await expect(page.getByRole('heading', { name: 'Purchase Voucher' })).toBeVisible();
+
+    await page.keyboard.press('Control+F8');
+    await expect(page.getByRole('heading', { name: 'Credit Note' })).toBeVisible();
+
+    await page.keyboard.press('Control+F9');
+    await expect(page.getByRole('heading', { name: 'Debit Note' })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: 'Credit Note' })).toBeVisible();
+
+    // Test Go-To (Alt+G) and Accept (Control+Enter)
+    await page.keyboard.press('Alt+g');
+    await expect(page.getByTestId('goto-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('goto-modal')).toBeHidden();
+
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByTestId('shortcut-toast')).toContainText('Accept / Save');
+  });
+
+  test('renders responsive desktop (1280px) and mobile (375px) shells with >=44px tap targets', async ({
+    page,
+  }) => {
+    // Desktop viewport
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await expect(page.getByRole('navigation', { name: 'Gateway Menu' })).toBeVisible();
+    await expect(page.getByTestId('mobile-bottom-nav')).toBeHidden();
+
+    // Arrow key + Enter navigation on desktop Gateway menu
+    const gatewayItem = page.getByRole('menuitem', { name: 'Gateway' });
+    await gatewayItem.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Masters' })).toBeVisible();
+
+    // Mobile viewport
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(page.getByTestId('mobile-bottom-nav')).toBeVisible();
+    await expect(page.getByTestId('mobile-new-voucher-fab')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Gateway Menu' })).toBeHidden();
+
+    // Verify mobile tap targets >= 44px
+    const fabBox = await page.getByTestId('mobile-new-voucher-fab').boundingBox();
+    expect(fabBox?.width).toBeGreaterThanOrEqual(44);
+    expect(fabBox?.height).toBeGreaterThanOrEqual(44);
+
+    const navBoxes = await page.locator('.mobile-nav-item').evaluateAll((els) =>
+      els.map((el) => {
+        const rect = (el as HTMLElement).getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
+      })
+    );
+    for (const box of navBoxes) {
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+
+    // Open mobile New Voucher picker via FAB
+    await page.getByTestId('mobile-new-voucher-fab').click();
+    await expect(page.getByTestId('voucher-picker-modal')).toBeVisible();
+  });
+
+  test('creates company with 28 groups + Cash + P&L, supports Alt+C ledger quick create, and isolates two companies', async ({
+    page,
+  }) => {
+    await page.goto('/companies');
+    await expect(page.getByRole('heading', { name: 'Companies' })).toBeVisible();
+
+    // Create Company 1
+    await page.getByTestId('create-company-btn').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeVisible();
+    await page.getByTestId('company-name-input').fill('Sharma Traders');
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // Go to Masters and verify 28 groups + Cash + Profit & Loss A/c
+    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await expect(page.getByTestId('masters-tab-groups')).toContainText('(28)');
+    await expect(page.getByTestId('masters-tab-ledgers')).toContainText('(2)');
+    await expect(page.getByTestId('ledger-row-Cash')).toBeVisible();
+    await expect(page.getByTestId('ledger-row-Profit & Loss A/c')).toBeVisible();
+
+    // Alt+C Quick Create from LedgerSelect with Dr opening balance -> shows Difference in Opening Balances
+    const selectInput = page.getByTestId('ledger-select-input');
+    await selectInput.focus();
+    await page.keyboard.press('Alt+c');
+    await expect(page.getByTestId('ledger-form-modal')).toBeVisible();
+    await page.getByTestId('ledger-name-input').fill('Ravi Debtors');
+    await page.getByTestId('ledger-opening-balance-input').fill('2500');
+    await page.getByTestId('ledger-save-btn').click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+
+    await expect(page.getByTestId('masters-tab-ledgers')).toContainText('(3)');
+    await expect(page.getByTestId('opening-balance-summary')).toContainText(
+      'Difference in Opening Balances'
+    );
+
+    // Create Custom Group under Groups tab
+    await page.getByTestId('masters-tab-groups').click();
+    await page.getByTestId('create-group-btn').click();
+    await page.getByTestId('group-name-input').fill('North Zone Debtors');
+    await page.getByTestId('group-save-btn').click();
+    await expect(page.getByTestId('masters-tab-groups')).toContainText('(29)');
+
+    // Create Company 2 and verify Company 1's custom ledger/group do not leak
+    await page.getByRole('menuitem', { name: 'Companies' }).click();
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Verma Services');
+    await page.getByTestId('company-wizard-submit').click();
+
+    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await expect(page.getByTestId('masters-tab-groups')).toContainText('(28)');
+    await expect(page.getByTestId('masters-tab-ledgers')).toContainText('(2)');
+    await expect(page.getByTestId('ledger-row-Ravi Debtors')).toHaveCount(0);
+  });
+
+  test('validates vouchers, creates Payment via keyboard, matches Day Book & Ledger report, and supports mobile steps', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Kiran Enterprises');
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // Create an expense ledger "Office Rent"
+    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await page.getByTestId('create-ledger-btn').click();
+    await page.getByTestId('ledger-name-input').fill('Office Rent');
+    await page.getByTestId('ledger-group-select').selectOption('grp_indirect_expenses');
+    await page.getByTestId('ledger-save-btn').click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+
+    // Journal (F7) must reject Cash ledger
+    await page.keyboard.press('F7');
+    await expect(page.getByRole('heading', { name: /Journal Voucher/ })).toBeVisible();
+    await page.getByTestId('voucher-row-0-ledger-input').focus();
+    await page.getByTestId('voucher-row-0-ledger-input').fill('Cash');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('voucher-errors-box')).toContainText(
+      /Journal voucher does not allow Cash or Bank/
+    );
+
+    // Switch to Payment (F5) and test unbalanced guard + keyboard-only save
+    await page.keyboard.press('F5');
+    await expect(page.getByRole('heading', { name: /Payment Voucher/ })).toBeVisible();
+
+    await page.getByTestId('voucher-row-0-ledger-input').focus();
+    await page.getByTestId('voucher-row-0-ledger-input').fill('Office Rent');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('voucher-row-0-amount').fill('1500');
+    await expect(page.getByTestId('voucher-errors-box')).toContainText(/unbalanced/i);
+    await expect(page.getByTestId('voucher-save-btn')).toBeDisabled();
+
+    // Move forward with Enter and enter Cr Cash 1500 + narration, then save via Control+Enter
+    await page.getByTestId('voucher-row-1-amount').fill('1500');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('voucher-narration-input')).toBeFocused();
+    await page.getByTestId('voucher-narration-input').fill('April shop rent');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByTestId('voucher-saved-banner')).toContainText('PMT/2026-27/0001');
+
+    // Verify in Day Book
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-daybook-link').click();
+    const dayBookRow = page.getByTestId('daybook-row-PMT/2026-27/0001');
+    await expect(dayBookRow).toBeVisible();
+    await expect(dayBookRow).toContainText('1,500.00');
+    await expect(dayBookRow).toContainText('April shop rent');
+
+    // Verify in Ledger Vouchers report (Office Rent = 1,500.00 Dr)
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-ledger-vouchers-link').click();
+    await page.getByTestId('ledger-report-select-input').focus();
+    await page.getByTestId('ledger-report-select-input').fill('Office Rent');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('ledger-report-closing')).toContainText('1,500.00 Dr');
+    await expect(page.getByTestId('ledger-vouchers-table')).toContainText('PMT/2026-27/0001');
+
+    // Cancel voucher in Day Book and verify Ledger closing resets to 0.00
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-daybook-link').click();
+    await page.getByTestId('daybook-cancel-PMT/2026-27/0001').click();
+    await expect(page.getByTestId('daybook-row-PMT/2026-27/0001')).toContainText('Cancelled');
+
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-ledger-vouchers-link').click();
+    await page.getByTestId('ledger-report-select-input').focus();
+    await page.getByTestId('ledger-report-select-input').fill('Office Rent');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('ledger-report-closing')).toContainText('0.00');
+
+    // Mobile step-wise voucher entry check (375px)
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/vouchers/payment');
+    await page.getByRole('tab', { name: /2\. Ledgers/ }).click();
+    await page.getByTestId('voucher-row-0-mobile-ledger').click();
+    await expect(page.getByTestId('ledger-bottom-sheet')).toBeVisible();
+    await page
+      .getByTestId('ledger-bottom-sheet')
+      .getByRole('button', { name: /Office Rent/ })
+      .click();
+
+    await page
+      .getByRole('button', { name: /Enter Amount/ })
+      .first()
+      .click();
+    await expect(page.getByTestId('amount-keypad-modal')).toBeVisible();
+    await page.getByTestId('amount-keypad-modal').getByRole('button', { name: '5' }).click();
+    await page.getByTestId('amount-keypad-modal').getByRole('button', { name: '0' }).click();
+    await page.getByTestId('amount-keypad-modal').getByRole('button', { name: '0' }).click();
+    await page.getByTestId('keypad-done-btn').click();
+    await expect(page.getByTestId('voucher-row-0-amount')).toHaveValue('500');
+  });
+
+  test('computes Trial Balance, P&L, Balance Sheet, Cash/Bank Books, supports full drill-down with Esc back, and exports Excel/Print', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Bharat Trading Co');
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // Create Sales, Rent, and HDFC Bank ledgers
+    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    for (const item of [
+      { name: 'Local Sales', group: 'grp_sales_accounts' },
+      { name: 'Office Rent', group: 'grp_indirect_expenses' },
+      { name: 'HDFC Bank', group: 'grp_bank_accounts' },
+    ]) {
+      await page.getByTestId('create-ledger-btn').click();
+      await page.getByTestId('ledger-name-input').fill(item.name);
+      await page.getByTestId('ledger-group-select').selectOption(item.group);
+      await page.getByTestId('ledger-save-btn').click();
+      await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+    }
+
+    // 1. Receipt (F6): HDFC Bank Dr 5000 / Local Sales Cr 5000
+    await page.keyboard.press('F6');
+    await expect(page.getByRole('heading', { name: /Receipt Voucher/ })).toBeVisible();
+    await page.getByTestId('voucher-row-0-ledger-input').focus();
+    await page.getByTestId('voucher-row-0-ledger-input').fill('HDFC Bank');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('voucher-row-0-amount').fill('5000');
+    await page.getByTestId('voucher-row-1-ledger-input').focus();
+    await page.getByTestId('voucher-row-1-ledger-input').fill('Local Sales');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('voucher-row-1-amount').fill('5000');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByTestId('voucher-saved-banner')).toContainText('RCT/2026-27/0001');
+
+    // 2. Payment (F5): Office Rent Dr 1200 / Cash Cr 1200
+    await page.keyboard.press('F5');
+    await expect(page.getByRole('heading', { name: /Payment Voucher/ })).toBeVisible();
+    await page.getByTestId('voucher-row-0-ledger-input').focus();
+    await page.getByTestId('voucher-row-0-ledger-input').fill('Office Rent');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('voucher-row-0-amount').fill('1200');
+    await page.getByTestId('voucher-row-1-amount').fill('1200');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByTestId('voucher-saved-banner')).toContainText('PMT/2026-27/0001');
+
+    // 3. Trial Balance check + Excel download
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-trial-balance-link').click();
+    await expect(page.getByTestId('tb-balance-ok')).toBeVisible();
+    await expect(page.getByTestId('tb-total-closing')).toContainText(
+      '₹ 6,200.00 Dr / ₹ 6,200.00 Cr'
+    );
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByTestId('report-export-excel-btn').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('hisaabpro-trial-balance.xlsx');
+
+    // 4. Profit & Loss check
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-profit-loss-link').click();
+    await expect(page.getByTestId('pnl-gross-profit')).toContainText('5,000.00');
+    await expect(page.getByTestId('pnl-net-profit')).toContainText('3,800.00');
+
+    // 5. Balance Sheet (desktop 2-col) + Full Drill-Down: BS -> Group -> Ledger -> Voucher -> Edit -> Esc back
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-balance-sheet-link').click();
+    await expect(page.getByTestId('bs-balance-ok')).toBeVisible();
+    await expect(page.getByTestId('bs-liabilities-total')).toContainText('3,800.00');
+    await expect(page.getByTestId('bs-assets-total')).toContainText('3,800.00');
+
+    // Drill-down: Balance Sheet -> Current Assets -> Bank Accounts -> HDFC Bank -> RCT/2026-27/0001 Edit
+    await page.getByTestId('bs-row-grp_current_assets').click();
+    await expect(
+      page.getByRole('heading', { name: /Group Summary: Current Assets/ })
+    ).toBeVisible();
+    await page.getByTestId('gs-subgroup-Bank Accounts').click();
+    await expect(page.getByRole('heading', { name: /Group Summary: Bank Accounts/ })).toBeVisible();
+    await page.getByTestId('gs-ledger-HDFC Bank').click();
+    await expect(page.getByTestId('ledger-vouchers-table')).toContainText('RCT/2026-27/0001');
+    await page.getByTestId('ledger-vouchers-table').getByText('RCT/2026-27/0001').click();
+    await expect(page.getByRole('heading', { name: /Edit Receipt Voucher/ })).toBeVisible();
+
+    // Esc back up the drill-down stack
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('ledger-vouchers-table')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: /Group Summary: Bank Accounts/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(
+      page.getByRole('heading', { name: /Group Summary: Current Assets/ })
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: /Balance Sheet/ })).toBeVisible();
+
+    // 6. Cash Book & Bank Book checks
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-cash-book-link').click();
+    await expect(page.getByTestId('cash-book-register')).toContainText('PMT/2026-27/0001');
+
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-bank-book-link').click();
+    await expect(page.getByTestId('bank-book-register')).toContainText('RCT/2026-27/0001');
+
+    // 7. Mobile Balance Sheet stacks vertically cleanly + Hindi switch preserves print/report labels
+    await page.getByTestId('lang-btn-hi').click();
+    await expect(page.getByRole('heading', { name: /बैंक बुक/ })).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/reports/balance-sheet');
+    await expect(page.getByTestId('bs-balance-ok')).toBeVisible();
+  });
+
+  test('supports Sales/Receipt bill-wise partial settlement, Ageing matching Debtors, Party Statement share, Invoice print (EN/HI), and Bank Reconciliation', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Shakti Distributors');
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // Create Sales Account, Customer (Sundry Debtors), and Bank Account
+    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    for (const item of [
+      { name: 'Product Sales', group: 'grp_sales_accounts' },
+      { name: 'Rohan Stores', group: 'grp_sundry_debtors' },
+      { name: 'ICICI Bank', group: 'grp_bank_accounts' },
+    ]) {
+      await page.getByTestId('create-ledger-btn').click();
+      await page.getByTestId('ledger-name-input').fill(item.name);
+      await page.getByTestId('ledger-group-select').selectOption(item.group);
+      await page.getByTestId('ledger-save-btn').click();
+      await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+    }
+
+    // 1. Sales Invoice (F8): Dr Rohan Stores ₹ 10,000, Cr Product Sales ₹ 10,000
+    await page.keyboard.press('F8');
+    await expect(page.getByRole('heading', { name: /Sales/ })).toBeVisible();
+    await page.getByTestId('voucher-row-0-ledger-input').focus();
+    await page.getByTestId('voucher-row-0-ledger-input').fill('Rohan Stores');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('voucher-row-0-amount').fill('10000');
+    await page.getByTestId('voucher-row-1-amount').fill('10000');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByTestId('voucher-saved-banner')).toContainText('SLS/2026-27/0001');
+
+    // Open Invoice Print page -> check EN & HI words
+    await page.getByTestId('voucher-saved-print-btn').click();
+    await expect(page.getByTestId('invoice-company-name')).toContainText('Shakti Distributors');
+    await expect(page.getByTestId('invoice-party-name')).toContainText('Rohan Stores');
+    await expect(page.getByTestId('invoice-amount-words')).toContainText(
+      'Rupees Ten Thousand Only'
+    );
+    await page.getByTestId('lang-btn-hi').click();
+    await expect(page.getByTestId('invoice-amount-words')).toContainText('हज़ार रुपये मात्र');
+    await page.getByTestId('lang-btn-en').click();
+
+    // 2. Partial Receipt into ICICI Bank (F6): Dr ICICI Bank ₹ 6,000 (blank bankDate), Cr Rohan Stores ₹ 6,000 (Agst Ref SLS/2026-27/0001)
+    await page.keyboard.press('F6');
+    await page.getByTestId('voucher-row-0-ledger-input').focus();
+    await page.getByTestId('voucher-row-0-ledger-input').fill('ICICI Bank');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('voucher-row-1-ledger-input').focus();
+    await page.getByTestId('voucher-row-1-ledger-input').fill('Rohan Stores');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('voucher-row-0-amount').fill('6000');
+    await page.getByTestId('voucher-row-1-amount').fill('6000');
+
+    // Open bill-wise allocation on Row 1 (Rohan Stores) -> settles ₹ 6,000 against SLS/2026-27/0001
+    await page.getByTestId('voucher-row-1-bills-btn').click();
+    await expect(page.getByTestId('voucher-row-1-bills-panel')).toBeVisible();
+    await expect(page.getByTestId('voucher-row-1-bill-0-type')).toHaveValue('Agst Ref');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByTestId('voucher-saved-banner')).toContainText('RCT/2026-27/0001');
+
+    // 3. Verify Bills Receivable & Ageing matches Debtors balance (₹ 4,000.00 Dr)
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-receivables-link').click();
+    await expect(page.getByTestId('receivables-grand-total')).toContainText('4,000.00 Dr');
+    await expect(page.getByTestId('receivables-ledger-total')).toContainText('4,000.00 Dr');
+
+    // 4. Verify Party Statement pending bill + Share summary
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-party-statement-link').click();
+    await expect(page.getByTestId('party-statement-closing')).toContainText('4,000.00 Dr');
+    await expect(page.getByTestId('party-statement-bills-table')).toContainText('SLS/2026-27/0001');
+    await page.getByTestId('party-statement-share-btn').click();
+    await expect(page.getByTestId('party-statement-share-notice')).toBeVisible();
+
+    // 5. Verify Bank Reconciliation (BRS): Book ₹ 6,000 Dr, Bank ₹ 0, Difference ₹ 6,000 Dr -> Reconcile -> Difference ₹ 0.00
+    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await page.getByTestId('reports-brs-link').click();
+    await expect(page.getByTestId('brs-book-balance')).toContainText('6,000.00 Dr');
+    await expect(page.getByTestId('brs-bank-balance')).toContainText('0.00 Dr');
+    await expect(page.getByTestId('brs-diff-amount')).toContainText('6,000.00 Dr');
+
+    await page.getByTestId('brs-toggle-RCT/2026-27/0001').click();
+    await page.getByTestId('brs-save-btn').click();
+    await expect(page.getByTestId('brs-bank-balance')).toContainText('6,000.00 Dr');
+    await expect(page.getByTestId('brs-diff-amount')).toContainText('0.00 Dr');
+  });
+
+  test('supports Excel/CSV Import Wizard (template download -> upload -> dry-run -> error report -> atomic commit -> undo) and Excel exports', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Narmada Books');
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // Open Utilities -> Import / Export Wizard
+    await page.getByRole('menuitem', { name: 'Utilities' }).click();
+    await page.getByTestId('utilities-open-import-btn').click();
+    await expect(page.getByTestId('import-step-upload')).toBeVisible();
+
+    // 1. Download Ledgers template (.xlsx) and verify download
+    const tplDownloadPromise = page.waitForEvent('download');
+    await page.getByTestId('import-download-template-btn').click();
+    const tplDownload = await tplDownloadPromise;
+    expect(tplDownload.suggestedFilename()).toBe('hisaabpro-template-ledgers.xlsx');
+    const tplPath = await tplDownload.path();
+    expect(tplPath).toBeTruthy();
+
+    // 2. Reject .xlsm macro file cleanly
+    await page.getByTestId('import-file-input').setInputFiles({
+      name: 'unsafe.xlsm',
+      mimeType: 'application/vnd.ms-excel.sheet.macroEnabled.12',
+      buffer: Buffer.from('dummy-macro'),
+    });
+    await expect(page.getByTestId('import-error-banner')).toContainText(/Macro/i);
+
+    // 3. Re-upload the downloaded template .xlsx -> auto-map -> dry-run -> atomic commit -> Undo
+    if (tplPath) {
+      const tplBuf = await readFile(tplPath);
+      await page.getByTestId('import-file-input').setInputFiles({
+        name: tplDownload.suggestedFilename(),
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        buffer: tplBuf,
+      });
+      await expect(page.getByTestId('import-step-map')).toBeVisible();
+      await expect(page.getByTestId('import-map-name')).not.toHaveValue('');
+      await page.getByTestId('import-validate-btn').click();
+      await expect(page.getByTestId('import-dryrun-summary')).toBeVisible();
+      await expect(page.getByTestId('dryrun-valid-count')).toHaveText('2');
+      await expect(page.getByTestId('dryrun-err-count')).toHaveText('0');
+      await page.getByTestId('import-commit-btn').click();
+      await expect(page.getByTestId('import-status-banner')).toContainText('2 imported');
+    }
+
+    // 4. Undo Last Import reverts the batch cleanly
+    await page.getByTestId('import-undo-last-btn').click();
+    await expect(page.getByTestId('import-status-banner')).toContainText('2 records reverted');
+
+    // 5. Upload mixed CSV with 1 bad row -> inspect Error Report download -> skip-errors commit
+    await page.getByTestId('import-another-btn').click();
+    const csvPayload = [
+      'नाम,समूह,प्रारंभिक शेष,नाम/जमा',
+      'बिजली बिल,Indirect Expenses,0,Dr',
+      'गलत ग्रुप वाला,Unknown Group,100,Dr',
+    ].join('\n');
+    await page.getByTestId('import-file-input').setInputFiles({
+      name: 'hindi-ledgers.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csvPayload, 'utf-8'),
+    });
+    await expect(page.getByTestId('import-step-map')).toBeVisible();
+    await page.getByTestId('import-validate-btn').click();
+    await expect(page.getByTestId('dryrun-valid-count')).toHaveText('1');
+    await expect(page.getByTestId('dryrun-err-count')).toHaveText('1');
+
+    const errDownloadPromise = page.waitForEvent('download');
+    await page.getByTestId('import-download-errors-btn').click();
+    const errDownload = await errDownloadPromise;
+    expect(errDownload.suggestedFilename()).toBe('hisaabpro-import-errors.xlsx');
+
+    await page.getByTestId('commit-mode-skip').click();
+    await page.getByTestId('import-commit-btn').click();
+    await expect(page.getByTestId('import-status-banner')).toContainText('1 imported');
+
+    // 6. Export Ledgers Excel verifies download
+    const expDownloadPromise = page.waitForEvent('download');
+    await page.getByTestId('export-ledgers-xlsx-btn').click();
+    const expDownload = await expDownloadPromise;
+    expect(expDownload.suggestedFilename()).toBe('hisaabpro-ledgers.xlsx');
+  });
+
+  test('manages Inventory Units/Godowns/Items, Item Invoice Purchase->Sales, Stock Journal transfer & auto Closing Stock in P&L/BS', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Kaveri Trading Inventory');
+    await page.getByLabel('Enable Inventory').check();
+    await page.getByLabel('Enable Godowns / Warehouses').check();
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // Create Purchase A/c and Sales A/c ledgers
+    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await page.getByTestId('create-ledger-btn').click();
+    await page.getByTestId('ledger-name-input').fill('Purchase A/c');
+    await page.getByTestId('ledger-group-select').selectOption('grp_purchase_accounts');
+    await page.getByTestId('ledger-save-btn').click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+
+    await page.getByTestId('create-ledger-btn').click();
+    await page.getByTestId('ledger-name-input').fill('Sales A/c');
+    await page.getByTestId('ledger-group-select').selectOption('grp_sales_accounts');
+    await page.getByTestId('ledger-save-btn').click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+
+    // Switch to Inventory Masters: create Units (Pcs + compound Box = 12 Pcs), Godown, and Stock Item
+    await page.getByTestId('masters-tab-inventory').click();
+    await page.getByTestId('inv-subtab-units').click();
+    await page.getByTestId('create-unit-btn').click();
+    await page.getByTestId('unit-name-input').fill('Pieces');
+    await page.getByTestId('unit-symbol-input').fill('Pcs');
+    await page.getByTestId('unit-save-btn').click();
+    await expect(page.getByTestId('unit-row-Pcs')).toBeVisible();
+
+    await page.getByTestId('create-unit-btn').click();
+    await page.getByTestId('unit-name-input').fill('Box');
+    await page.getByTestId('unit-symbol-input').fill('Box');
+    await page.getByTestId('unit-compound-checkbox').check();
+    await page.getByTestId('unit-factor-input').fill('12');
+    await page.getByTestId('unit-save-btn').click();
+    await expect(page.getByTestId('unit-row-Box')).toBeVisible();
+
+    await page.getByTestId('inv-subtab-godowns').click();
+    await page.getByTestId('create-godown-btn').click();
+    await page.getByTestId('godown-name-input').fill('Warehouse B');
+    await page.getByTestId('godown-save-btn').click();
+    await expect(page.getByTestId('godown-row-Warehouse B')).toBeVisible();
+
+    await page.getByTestId('inv-subtab-items').click();
+    await page.getByTestId('create-stock-item-btn').click();
+    await page.getByTestId('stock-item-name-input').fill('Basmati Rice');
+    await page.getByTestId('stock-item-save-btn').click();
+    await expect(page.getByTestId('stock-item-row-Basmati Rice')).toBeVisible();
+
+    // Enter Purchase Voucher (F9) in Item Invoice Mode: 1 Box (12 Pcs) @ ₹1,200 = ₹1,200 (₹100/Pcs)
+    await page.keyboard.press('F9');
+    await expect(page).toHaveURL(/\/vouchers\/purchase/);
+    await page.getByTestId('voucher-mode-item').click();
+    await page.getByTestId('voucher-row-1-ledger-input').fill('Cash');
+    await page.getByTestId('voucher-row-1-ledger-input').press('Enter');
+    await page.getByTestId('stock-row-0-qty').fill('1');
+    await page.getByTestId('stock-row-0-unit').selectOption({ label: 'Box' });
+    await page.getByTestId('stock-row-0-rate').fill('1200');
+    await page.getByTestId('voucher-save-btn').click();
+    await expect(page.getByTestId('voucher-saved-banner')).toBeVisible();
+
+    // Enter Sales Voucher (F8) in Item Invoice Mode: 5 Pcs @ ₹200 = ₹1,000
+    await page.keyboard.press('F8');
+    await expect(page).toHaveURL(/\/vouchers\/sales/);
+    await page.getByTestId('voucher-mode-item').click();
+    await page.getByTestId('voucher-row-0-ledger-input').fill('Cash');
+    await page.getByTestId('voucher-row-0-ledger-input').press('Enter');
+    await page.getByTestId('stock-row-0-qty').fill('5');
+    await page.getByTestId('stock-row-0-unit').selectOption({ label: 'Pcs' });
+    await page.getByTestId('stock-row-0-rate').fill('200');
+    await page.getByTestId('voucher-save-btn').click();
+    await expect(page.getByTestId('voucher-saved-banner')).toBeVisible();
+
+    // Verify Stock Summary shows 7 Pcs @ ₹100 = ₹700.00
+    await page.goto('/reports/stock-summary');
+    await expect(page.getByTestId('stock-summary-qty-Basmati Rice')).toContainText('7 Pcs');
+    await expect(page.getByTestId('stock-summary-val-Basmati Rice')).toContainText('700.00');
+
+    // Verify P&L Closing Stock automatically equals ₹700.00 and Gross Profit = 1000 - 1200 + 700 = ₹500.00
+    await page.goto('/reports/profit-loss');
+    await expect(page.getByTestId('pnl-gross-profit')).toContainText('500.00');
+
+    // Verify Balance Sheet stays balanced with auto Closing Stock
+    await page.goto('/reports/balance-sheet');
+    await expect(page.getByTestId('bs-balance-ok')).toBeVisible();
+
+    // Enter Stock Journal (Alt+F7): Transfer 3 Pcs Main Location -> Warehouse B
+    await page.goto('/vouchers/stock-journal');
+    await page.getByTestId('stock-row-0-qty').fill('3');
+    await page.getByTestId('stock-row-1-qty').fill('3');
+    const godownSelects = page.getByTestId('stock-row-1-godown');
+    await godownSelects.selectOption({ label: 'Warehouse B' });
+    await page.getByTestId('voucher-save-btn').click();
+    await expect(page.getByTestId('voucher-saved-banner')).toBeVisible();
+
+    // Verify Godown Stock report splits 4 Pcs in Main Location & 3 Pcs in Warehouse B
+    await page.goto('/reports/godowns');
+    await expect(page.getByTestId('godown-Main Location-item-Basmati Rice-qty')).toContainText(
+      '4 Pcs'
+    );
+    await expect(page.getByTestId('godown-Warehouse B-item-Basmati Rice-qty')).toContainText(
+      '3 Pcs'
+    );
+  });
+
+  test('computes CGST+SGST vs IGST dynamically by state, prints GST Tax Invoice, reconciles GST Summary/GSTR-1/GSTR-3B & Payment TDS', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Mahalaxmi GST Traders');
+    await page.getByTestId('company-gstin-input').fill('27ABCDE1234F1Z0');
+    await page.getByLabel('Enable TDS (Tax Deducted at Source)').check();
+    await page
+      .getByLabel(
+        'Also create standard CGST, SGST, IGST, Cess, TDS Payable & Round-Off ledgers under Duties & Taxes / Indirect Expenses'
+      )
+      .check();
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // Verify GST & TDS Masters tab
+    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await page.getByTestId('masters-tab-tax').click();
+    await expect(page.getByTestId('tax-masters-panel')).toBeVisible();
+    await page.getByTestId('masters-tab-ledgers').click();
+
+    // Create Sales A/c & Delhi Buyer (valid Delhi GSTIN 07ABCDE1234F1Z2)
+    await page.getByTestId('create-ledger-btn').click();
+    await page.getByTestId('ledger-name-input').fill('Sales A/c');
+    await page.getByTestId('ledger-group-select').selectOption('grp_sales_accounts');
+    await page.getByTestId('ledger-save-btn').click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+
+    await page.getByTestId('create-ledger-btn').click();
+    await page.getByTestId('ledger-name-input').fill('Delhi Buyers Pvt Ltd');
+    await page.getByTestId('ledger-group-select').selectOption('grp_sundry_debtors');
+    await page.getByTestId('ledger-gstin-input').fill('07ABCDE1234F1Z2');
+    await page.getByTestId('ledger-state-select').selectOption('Delhi');
+    await page.getByTestId('ledger-save-btn').click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+
+    await page.getByTestId('create-ledger-btn').click();
+    await page.getByTestId('ledger-name-input').fill('Ramesh Contractor');
+    await page.getByTestId('ledger-group-select').selectOption('grp_sundry_creditors');
+    await page.getByTestId('ledger-pan-input').fill('ABCDE1234F');
+    await page.getByTestId('ledger-save-btn').click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+
+    // Open Sales voucher (F8): verify Intra-State (CGST+SGST) switches dynamically to Inter-State (IGST)
+    await page.keyboard.press('F8');
+    await expect(page).toHaveURL(/\/vouchers\/sales/);
+
+    await page.getByTestId('voucher-row-0-ledger-input').fill('Cash');
+    await page.getByTestId('voucher-row-0-ledger-input').press('Enter');
+    await page.getByTestId('voucher-row-1-ledger-input').fill('Sales A/c');
+    await page.getByTestId('voucher-row-1-ledger-input').press('Enter');
+    await page.getByTestId('voucher-row-1-amount').fill('1000');
+
+    await expect(page.getByTestId('voucher-gst-cgst')).toContainText('90.00');
+    await expect(page.getByTestId('voucher-gst-sgst')).toContainText('90.00');
+
+    // Switch party to Delhi Buyers Pvt Ltd -> auto-flips Place of Supply to Delhi & computes IGST ₹180.00
+    await page.getByTestId('voucher-row-0-ledger-input').fill('Delhi Buyers Pvt Ltd');
+    await page.getByTestId('voucher-row-0-ledger-input').press('Enter');
+    await expect(page.getByTestId('voucher-gst-igst')).toContainText('180.00');
+    await expect(page.getByTestId('voucher-gst-grand-total')).toContainText('1,180.00');
+
+    await page.getByTestId('voucher-save-btn').click();
+    await expect(page.getByTestId('voucher-saved-banner')).toBeVisible();
+
+    // Open GST Tax Invoice Print & verify mandatory GST fields
+    await page.getByTestId('voucher-saved-print-btn').click();
+    await expect(page.getByTestId('invoice-sheet')).toBeVisible();
+    await expect(page.getByTestId('invoice-doc-title')).toContainText('TAX INVOICE');
+    await expect(page.getByTestId('invoice-company-name')).toContainText('Mahalaxmi GST Traders');
+    await expect(page.getByTestId('invoice-sheet')).toContainText('27ABCDE1234F1Z0');
+    await expect(page.getByTestId('invoice-sheet')).toContainText('07ABCDE1234F1Z2');
+    await expect(page.getByTestId('invoice-sheet')).toContainText('1,180.00');
+
+    // Check GST Summary matches Duties & Taxes ledger balance (₹180.00 Cr)
+    await page.goto('/reports/gst-summary');
+    await expect(page.getByTestId('gst-summary-net-payable')).toContainText('180.00 Cr');
+    await expect(page.getByTestId('gst-summary-ledger-balance')).toContainText('180.00 Cr');
+
+    // Check GSTR-1 B2B & GSTR-3B 3.1(a)
+    await page.goto('/reports/gstr-1');
+    await expect(page.getByTestId('gstr1-b2b-table')).toContainText('Delhi Buyers Pvt Ltd');
+    await page.goto('/reports/gstr-3b');
+    await expect(page.getByTestId('gstr3b-table')).toContainText('1,000.00');
+    await expect(page.getByTestId('gstr3b-table')).toContainText('180.00');
+
+    // Enter Payment (F5) to Ramesh Contractor ₹50,000 with 194C 1% TDS = ₹500
+    await page.keyboard.press('F5');
+    await expect(page).toHaveURL(/\/vouchers\/payment/);
+    await page.getByTestId('voucher-row-0-ledger-input').fill('Ramesh Contractor');
+    await page.getByTestId('voucher-row-0-ledger-input').press('Enter');
+    await page.getByTestId('voucher-row-0-amount').fill('50000');
+    await page.getByTestId('voucher-apply-tds-checkbox').check();
+    await page.getByTestId('voucher-save-btn').click();
+    await expect(page.getByTestId('voucher-saved-banner')).toBeVisible();
+
+    await page.goto('/reports/tds');
+    await expect(page.getByTestId('tds-total-deducted')).toContainText('500.00');
+    await expect(page.getByTestId('tds-outstanding-balance')).toContainText('500.00 Cr');
+  });
+
+  test('enforces App Lock PIN, backs up & restores encrypted .hpbackup identically after wipe, and closes FY with balanced next-year Trial Balance', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Vrindavan Enterprises');
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await page.getByTestId('create-ledger-btn').click();
+    await page.getByTestId('ledger-name-input').fill('Sales A/c');
+    await page.getByTestId('ledger-group-select').selectOption('grp_sales_accounts');
+    await page.getByTestId('ledger-save-btn').click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+
+    // Post Cash Sales ₹10,000 in FY 2026-27
+    await page.keyboard.press('F8');
+    await expect(page).toHaveURL(/\/vouchers\/sales/);
+    await page.getByTestId('voucher-row-0-ledger-input').fill('Cash');
+    await page.getByTestId('voucher-row-0-ledger-input').press('Enter');
+    await page.getByTestId('voucher-row-1-ledger-input').fill('Sales A/c');
+    await page.getByTestId('voucher-row-1-ledger-input').press('Enter');
+    await page.getByTestId('voucher-row-0-amount').fill('10000');
+    await page.getByTestId('voucher-row-1-amount').fill('10000');
+    await page.getByTestId('voucher-save-btn').click();
+    await expect(page.getByTestId('voucher-saved-banner')).toBeVisible();
+
+    // 1. Enable App Lock (PIN 2580), lock, reject wrong PIN, unlock with 2580, then disable
+    await page.goto('/settings');
+    await page.getByTestId('applock-secret-input').fill('2580');
+    await page.getByTestId('applock-confirm-input').fill('2580');
+    await page.getByTestId('applock-enable-btn').click();
+    await expect(page.getByTestId('applock-lock-now-btn')).toBeVisible();
+
+    await page.getByTestId('applock-lock-now-btn').click();
+    await expect(page.getByTestId('app-lock-screen')).toBeVisible();
+
+    await page.getByTestId('app-lock-unlock-input').fill('9999');
+    await page.getByTestId('app-lock-unlock-btn').click();
+    await expect(page.getByTestId('app-lock-error')).toBeVisible();
+
+    await page.getByTestId('app-lock-unlock-input').fill('2580');
+    await page.getByTestId('app-lock-unlock-btn').click();
+    await expect(page.getByTestId('app-lock-screen')).toBeHidden();
+    await page.getByTestId('applock-disable-btn').click();
+    await expect(page.getByTestId('applock-disable-btn')).toBeHidden();
+
+    // 2. Download Encrypted .hpbackup -> Delete Company -> Wrong passphrase fails -> Right passphrase restores -> TB matches!
+    await page.goto('/utilities/backup');
+    await page.getByTestId('backup-passphrase-input').fill('Backup@2026');
+    await page.getByTestId('backup-confirm-passphrase-input').fill('Backup@2026');
+
+    const dlPromise = page.waitForEvent('download');
+    await page.getByTestId('backup-download-btn').click();
+    const download = await dlPromise;
+    expect(download.suggestedFilename()).toMatch(/\.hpbackup$/);
+    const dlPath = await download.path();
+    if (!dlPath) throw new Error('Missing downloaded .hpbackup file path');
+    const encryptedBytes = await readFile(dlPath);
+
+    // Delete company completely from IndexedDB
+    await page.goto('/companies');
+    await page.getByRole('button', { name: 'Delete Vrindavan Enterprises' }).click();
+    await page.getByTestId('confirm-delete-company-btn').click();
+    await expect(page.getByText('Vrindavan Enterprises')).toHaveCount(0);
+
+    // Restore: reject wrong passphrase, preview & restore with right passphrase
+    await page.goto('/utilities/backup');
+    await page.getByTestId('backup-restore-file-input').setInputFiles({
+      name: download.suggestedFilename(),
+      mimeType: 'application/octet-stream',
+      buffer: encryptedBytes,
+    });
+    await page.getByTestId('backup-restore-passphrase').fill('WrongPass');
+    await page.getByTestId('backup-inspect-btn').click();
+    await expect(page.getByTestId('backup-error')).toBeVisible();
+
+    await page.getByTestId('backup-restore-passphrase').fill('Backup@2026');
+    await page.getByTestId('backup-inspect-btn').click();
+    await expect(page.getByTestId('backup-restore-preview')).toContainText('Vrindavan Enterprises');
+    await expect(page.getByTestId('backup-restore-preview')).toContainText('1 Vouchers');
+    await page.getByTestId('backup-restore-confirm-btn').click();
+    await expect(page.getByTestId('backup-notice')).toContainText('Vrindavan Enterprises');
+
+    await page.goto('/reports/trial-balance');
+    await expect(page.getByTestId('tb-balance-ok')).toBeVisible();
+    await expect(page.getByTestId('tb-total-closing')).toContainText(
+      '10,000.00 Dr / ₹ 10,000.00 Cr'
+    );
+
+    // 3. Year-End Close FY 2026-27 -> Start FY 2027-28 with balanced Opening Trial Balance
+    await page.goto('/settings');
+    await page.getByTestId('yearend-preview-btn').click();
+    await expect(page.getByTestId('yearend-preview-box')).toContainText('10,000.00');
+    await page.getByTestId('yearend-close-btn').click();
+    await expect(page.getByTestId('fy-row-2026-27')).toContainText('Closed & Locked');
+    await expect(page.getByTestId('fy-row-2027-28')).toContainText('Open');
+
+    await page.goto('/reports/trial-balance');
+    await expect(page.getByTestId('tb-balance-ok')).toBeVisible();
+    await expect(page.getByTestId('tb-total-closing')).toContainText(
+      '10,000.00 Dr / ₹ 10,000.00 Cr'
+    );
+  });
+
+  test('enforces 100-ledger Free limit with Upgrade flow, keeps existing data editable/exportable, and rejects invalid license keys offline', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Free Limit Demo Co');
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // Bulk import 101 user ledgers via Import Wizard CSV -> Free limit imports 100 and skips 1
+    await page.goto('/utilities/import-export');
+    const csvRows = ['Ledger Name,Group,Opening Balance,Dr/Cr'];
+    for (let i = 1; i <= 101; i++) {
+      csvRows.push(`Customer ${String(i)},Sundry Debtors,0,Dr`);
+    }
+    await page.getByTestId('import-file-input').setInputFiles({
+      name: '101-ledgers.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csvRows.join('\n'), 'utf8'),
+    });
+    await page.getByTestId('import-validate-btn').click();
+    await expect(page.getByTestId('import-dryrun-summary')).toBeVisible();
+    await page.getByTestId('import-commit-btn').click();
+    await expect(page.getByTestId('import-status-banner')).toContainText('100 imported');
+
+    // Masters shows 100 / 100 quota, old ledgers still editable & exportable, 101st opens Upgrade modal
+    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await expect(page.getByTestId('ledger-quota-badge')).toContainText('100 / 100');
+    await expect(page.getByTestId('export-ledgers-btn')).toBeEnabled();
+
+    await page.getByRole('button', { name: 'Edit Customer 1', exact: true }).click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeVisible();
+    await page.getByTestId('ledger-save-btn').click();
+    await expect(page.getByTestId('ledger-form-modal')).toBeHidden();
+
+    await page.getByTestId('create-ledger-btn').click();
+    await expect(page.getByTestId('upgrade-limit-modal')).toBeVisible();
+    await page.getByTestId('upgrade-modal-go-btn').click();
+    await expect(page).toHaveURL(/\/upgrade$/);
+    await expect(page.getByTestId('upgrade-usage-meter')).toContainText('100 / 100');
+    await expect(page.getByTestId('purchase-upi-link')).toBeVisible();
+
+    // Submitting a tampered/corrupted license key shows clean error and stays on Free plan
+    await page.getByTestId('license-key-input').fill('HP1-AAAAA-BBBBB-CCCCC-DDDDD');
+    await page.getByTestId('activate-license-btn').click();
+    await expect(page.getByTestId('license-error-banner')).toBeVisible();
+    await expect(page.getByTestId('header-plan-badge')).toContainText('Free');
+  });
+
+  test('supports First-Run Onboarding + Demo Company, pure keyboard Payment flow, Hindi reports & Help/Legal screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    // 1. First-run onboarding guide -> 1-click Try Demo Company
+    await expect(page.getByTestId('onboarding-guide-card')).toBeVisible();
+    await page.getByTestId('onboarding-demo-btn').click();
+    await expect(page.getByTestId('demo-company-created-banner')).toBeVisible();
+    await expect(page.getByTestId('header-company-btn')).toContainText('Bharat Hardware');
+
+    // 2. Skip onboarding persists across reload and Help can re-enable it
+    await page.getByTestId('onboarding-skip-btn').click();
+    await expect(page.getByTestId('onboarding-guide-card')).toBeHidden();
+    await page.reload();
+    await expect(page.getByTestId('onboarding-guide-card')).toBeHidden();
+
+    // 3. Switch language to Hindi -> verify balanced Trial Balance with Hindi label
+    await page.getByTestId('lang-btn-hi').click();
+    await page.goto('/reports/trial-balance');
+    await expect(page.getByRole('heading', { name: /ट्रायल बैलेंस/ })).toBeVisible();
+    await expect(page.getByTestId('tb-balance-ok')).toBeVisible();
+    await page.getByTestId('lang-btn-en').click();
+
+    // 4. Keyboard-only Payment voucher flow (F5 -> Ledger -> Enter -> Amount -> Enter -> Narration -> Ctrl+Enter)
+    await page.keyboard.press('F5');
+    await expect(page.getByRole('heading', { name: /Payment Voucher/ })).toBeVisible();
+    await page.getByTestId('voucher-row-0-ledger-input').focus();
+    await page.keyboard.type('Shop Rent');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('voucher-row-0-amount').fill('500');
+    await page.getByTestId('voucher-row-1-amount').fill('500');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('voucher-narration-input')).toBeFocused();
+    await page.keyboard.type('Keyboard-only petty rent');
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByTestId('voucher-saved-banner')).toContainText('PMT/');
+
+    // 5. Help & Legal page shows disclaimer + privacy summary and restores onboarding guide
+    await page.getByRole('menuitem', { name: /Help/ }).click();
+    await expect(page.getByTestId('help-legal-page')).toBeVisible();
+    await expect(page.getByTestId('help-legal-page')).toContainText('drive.appdata');
+    await page.getByTestId('help-show-onboarding-btn').click();
+    await expect(page.getByTestId('onboarding-guide-card')).toBeVisible();
+  });
+});

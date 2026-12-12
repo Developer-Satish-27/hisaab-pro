@@ -1,0 +1,91 @@
+:root {
+  --font-sans: 'Noto Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --base-font-size: 16px;
+  --tap-target-min: 44px;
+  --sidebar-width: 248px;
+  --header-height: 60px;
+  --bottom-nav-height: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+
+  /* Light theme — warm ledger paper + crisp emerald-forest accent */
+  --bg-app: #f4f6f4;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #edf2ee;
+  --bg-sidebar: #0f3d28;
+  --bg-sidebar-hover: #175438;
+  --bg-sidebar-active: #1d6b47;
+  --text-sidebar: #ecfdf5;
+  --text-sidebar-muted: #a7f3d0;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --border-subtle: #dbe2dc;
+  --border-strong: #94a3b8;
+
+  --accent-primary: #0f5132;
+  --accent-primary-hover: #0b3f26;
+  --accent-primary-text: #ffffff;
+  --accent-gold: #b45309;
+  --accent-gold-bg: #fef3c7;
+
+  --focus-ring: #2563eb;
+  --status-online-bg: #dcfce7;
+  --status-online-text: #166534;
+  --status-offline-bg: #fef3c7;
+  --status-offline-text: #92400e;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme='dark'] {
+  --bg-app: #0b110e;
+  --bg-surface: #131c18;
+  --bg-surface-muted: #1b2822;
+  --bg-sidebar: #0a1f15;
+  --bg-sidebar-hover: #123324;
+  --bg-sidebar-active: #1a4733;
+  --text-sidebar: #ecfdf5;
+  --text-sidebar-muted: #6ee7b7;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --border-subtle: #24352d;
+  --border-strong: #475569;
+
+  --accent-primary: #22c55e;
+  --accent-primary-hover: #16a34a;
+  --accent-primary-text: #052e16;
+  --accent-gold: #fbbf24;
+  --accent-gold-bg: #3b2a09;
+
+  --focus-ring: #60a5fa;
+  --status-online-bg: #14532d;
+  --status-online-text: #bbf7d0;
+  --status-offline-bg: #451a03;
+  --status-offline-text: #fde68a;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+html[data-font-size='small'] {
+  --base-font-size: 14px;
+}
+
+html[data-font-size='medium'] {
+  --base-font-size: 16px;
+}
+
+html[data-font-size='large'] {
+  --base-font-size: 18px;
+}
