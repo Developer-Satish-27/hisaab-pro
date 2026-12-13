@@ -1063,6 +1063,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
 
     await page.goto('/');
     await expect(page.getByTestId('hero-fallback-card')).toBeVisible();
+    await expect(page.locator('.bahi-book-3d')).toBeVisible();
 
     for (const route of routesToCheck) {
       await page.goto(route);

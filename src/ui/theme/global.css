@@ -678,6 +678,22 @@
     text-align: left;
   }
 
+  .ledger-row {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 76px;
+    padding: 8px 10px;
+  }
+
+  .ledger-row-main {
+    flex: 1 1 100%;
+  }
+
+  .ledger-row-right {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
   .shortcut-toast {
     bottom: calc(var(--bottom-nav-height) + 74px);
     left: 14px;
@@ -1820,6 +1836,217 @@ html[data-theme='dark'] .icon-btn.is-danger {
   --sidebar-ring: var(--focus-ring);
 }
 
+/* Floating & Continuously Rotating Gateway Bahi-Khata Book (3D CSS Fallback / Mobile) */
+@keyframes bahi-float-spin {
+  0% {
+    transform: translateY(0px) rotateX(12deg) rotateY(0deg);
+  }
+  25% {
+    transform: translateY(-9px) rotateX(14deg) rotateY(90deg);
+  }
+  50% {
+    transform: translateY(0px) rotateX(12deg) rotateY(180deg);
+  }
+  75% {
+    transform: translateY(-9px) rotateX(14deg) rotateY(270deg);
+  }
+  100% {
+    transform: translateY(0px) rotateX(12deg) rotateY(360deg);
+  }
+}
+
+@keyframes bahi-shadow-pulse {
+  0%,
+  50%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.28;
+  }
+  25%,
+  75% {
+    transform: scaleX(0.84);
+    opacity: 0.16;
+  }
+}
+
+.bahi-book-stage {
+  perspective: 950px;
+  min-height: 220px;
+  width: 100%;
+  max-width: 240px;
+  user-select: none;
+}
+
+.bahi-book-orbit {
+  transform-style: preserve-3d;
+  animation: bahi-float-spin 9s linear infinite;
+  will-change: transform;
+}
+
+.bahi-book-3d {
+  position: relative;
+  width: 148px;
+  height: 186px;
+  transform-style: preserve-3d;
+}
+
+.bahi-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: visible;
+  border-radius: 4px 10px 10px 4px;
+}
+
+.bahi-front {
+  transform: translateZ(13px);
+  background: linear-gradient(145deg, #0f5132 0%, #0a3622 100%);
+  border: 2px solid #d97706;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: stretch;
+  overflow: visible;
+}
+
+.bahi-spine-strip {
+  width: 16px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, #92400e 0%, #d97706 65%, #78350f 100%);
+  border-right: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 2px 0 0 2px;
+}
+
+.bahi-front-inner {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bahi-gold-plaquette {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid #fbbf24;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(180, 83, 9, 0.35));
+  padding: 7px 6px;
+  text-align: center;
+}
+
+.bahi-plaquette-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fef3c7;
+  line-height: 1.25;
+}
+
+.bahi-plaquette-sub {
+  margin-top: 2px;
+  font-size: 0.62rem;
+  color: #fde68a;
+  letter-spacing: 0.03em;
+}
+
+.bahi-medallion {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 2px solid #fbbf24;
+  background: radial-gradient(circle at 30% 30%, #fde68a, #d97706);
+  color: #451a03;
+  font-weight: 800;
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.bahi-ribbon {
+  position: absolute;
+  bottom: -18px;
+  right: 26px;
+  width: 11px;
+  height: 22px;
+  background: linear-gradient(180deg, #d97706, #b45309);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.bahi-back {
+  transform: rotateY(180deg) translateZ(13px);
+  background: linear-gradient(145deg, #0b3d25 0%, #072617 100%);
+  border: 2px solid #b45309;
+  border-radius: 10px 4px 4px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.bahi-back-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.bahi-spine {
+  width: 26px;
+  height: 186px;
+  left: -13px;
+  border-radius: 2px;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, #92400e 0%, #d97706 50%, #92400e 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  padding: 14px 0;
+}
+
+.bahi-spine-rib {
+  width: 100%;
+  height: 4px;
+  background: #fbbf24;
+  opacity: 0.9;
+}
+
+.bahi-pages {
+  width: 24px;
+  height: 178px;
+  top: 4px;
+  left: auto;
+  right: -12px;
+  border-radius: 0;
+  transform: rotateY(90deg);
+  background: repeating-linear-gradient(90deg, #f5efe6 0px, #f5efe6 2px, #d6cbb8 2px, #d6cbb8 3px);
+  border-top: 1px solid #d6cbb8;
+  border-bottom: 1px solid #d6cbb8;
+}
+
+.bahi-floor-shadow {
+  margin-top: 20px;
+  width: 120px;
+  height: 14px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(15, 81, 50, 0.45), transparent 70%);
+  animation: bahi-shadow-pulse 9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bahi-book-orbit,
+  .bahi-floor-shadow {
+    animation: none;
+    transform: rotateY(-18deg) rotateX(10deg);
+  }
+  .bahi-floor-shadow {
+    transform: none;
+    opacity: 0.24;
+  }
+}
+
 html[data-theme='dark'],
 .dark {
   --background: var(--bg-app);
@@ -1853,4 +2080,215 @@ html[data-theme='dark'],
   --sidebar-accent-foreground: var(--text-sidebar);
   --sidebar-border: var(--border-subtle);
   --sidebar-ring: var(--focus-ring);
+}
+
+/* Floating & Continuously Rotating Gateway Bahi-Khata Book (3D CSS Fallback / Mobile) */
+@keyframes bahi-float-spin {
+  0% {
+    transform: translateY(0px) rotateX(12deg) rotateY(0deg);
+  }
+  25% {
+    transform: translateY(-9px) rotateX(14deg) rotateY(90deg);
+  }
+  50% {
+    transform: translateY(0px) rotateX(12deg) rotateY(180deg);
+  }
+  75% {
+    transform: translateY(-9px) rotateX(14deg) rotateY(270deg);
+  }
+  100% {
+    transform: translateY(0px) rotateX(12deg) rotateY(360deg);
+  }
+}
+
+@keyframes bahi-shadow-pulse {
+  0%,
+  50%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.28;
+  }
+  25%,
+  75% {
+    transform: scaleX(0.84);
+    opacity: 0.16;
+  }
+}
+
+.bahi-book-stage {
+  perspective: 950px;
+  min-height: 220px;
+  width: 100%;
+  max-width: 240px;
+  user-select: none;
+}
+
+.bahi-book-orbit {
+  transform-style: preserve-3d;
+  animation: bahi-float-spin 9s linear infinite;
+  will-change: transform;
+}
+
+.bahi-book-3d {
+  position: relative;
+  width: 148px;
+  height: 186px;
+  transform-style: preserve-3d;
+}
+
+.bahi-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: visible;
+  border-radius: 4px 10px 10px 4px;
+}
+
+.bahi-front {
+  transform: translateZ(13px);
+  background: linear-gradient(145deg, #0f5132 0%, #0a3622 100%);
+  border: 2px solid #d97706;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: stretch;
+  overflow: visible;
+}
+
+.bahi-spine-strip {
+  width: 16px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, #92400e 0%, #d97706 65%, #78350f 100%);
+  border-right: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 2px 0 0 2px;
+}
+
+.bahi-front-inner {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bahi-gold-plaquette {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid #fbbf24;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(180, 83, 9, 0.35));
+  padding: 7px 6px;
+  text-align: center;
+}
+
+.bahi-plaquette-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fef3c7;
+  line-height: 1.25;
+}
+
+.bahi-plaquette-sub {
+  margin-top: 2px;
+  font-size: 0.62rem;
+  color: #fde68a;
+  letter-spacing: 0.03em;
+}
+
+.bahi-medallion {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 2px solid #fbbf24;
+  background: radial-gradient(circle at 30% 30%, #fde68a, #d97706);
+  color: #451a03;
+  font-weight: 800;
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.bahi-ribbon {
+  position: absolute;
+  bottom: -18px;
+  right: 26px;
+  width: 11px;
+  height: 22px;
+  background: linear-gradient(180deg, #d97706, #b45309);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.bahi-back {
+  transform: rotateY(180deg) translateZ(13px);
+  background: linear-gradient(145deg, #0b3d25 0%, #072617 100%);
+  border: 2px solid #b45309;
+  border-radius: 10px 4px 4px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.bahi-back-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.bahi-spine {
+  width: 26px;
+  height: 186px;
+  left: -13px;
+  border-radius: 2px;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, #92400e 0%, #d97706 50%, #92400e 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  padding: 14px 0;
+}
+
+.bahi-spine-rib {
+  width: 100%;
+  height: 4px;
+  background: #fbbf24;
+  opacity: 0.9;
+}
+
+.bahi-pages {
+  width: 24px;
+  height: 178px;
+  top: 4px;
+  left: auto;
+  right: -12px;
+  border-radius: 0;
+  transform: rotateY(90deg);
+  background: repeating-linear-gradient(90deg, #f5efe6 0px, #f5efe6 2px, #d6cbb8 2px, #d6cbb8 3px);
+  border-top: 1px solid #d6cbb8;
+  border-bottom: 1px solid #d6cbb8;
+}
+
+.bahi-floor-shadow {
+  margin-top: 20px;
+  width: 120px;
+  height: 14px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(15, 81, 50, 0.45), transparent 70%);
+  animation: bahi-shadow-pulse 9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bahi-book-orbit,
+  .bahi-floor-shadow {
+    animation: none;
+    transform: rotateY(-18deg) rotateX(10deg);
+  }
+  .bahi-floor-shadow {
+    transform: none;
+    opacity: 0.24;
+  }
 }

@@ -2,7 +2,7 @@
   "app": {
     "name": "HisaabPro",
     "tagline": "Offline-First Accounting",
-    "phaseBadge": "v1.0 • Offline PWA",
+    "phaseBadge": "v1.1 • Offline PWA",
     "offlineReady": "Offline Ready",
     "offlineMode": "Offline",
     "onlineMode": "Online",

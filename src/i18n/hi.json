@@ -2,7 +2,7 @@
   "app": {
     "name": "हिसाबप्रो (HisaabPro)",
     "tagline": "ऑफ़लाइन-फर्स्ट अकाउंटिंग",
-    "phaseBadge": "v1.0 • ऑफ़लाइन PWA",
+    "phaseBadge": "v1.1 • ऑफ़लाइन PWA",
     "offlineReady": "ऑफ़लाइन तैयार",
     "offlineMode": "ऑफ़लाइन",
     "onlineMode": "ऑनलाइन",

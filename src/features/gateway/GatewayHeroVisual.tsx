@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { BookOpenCheck, ShieldCheck, Sparkles } from 'lucide-react';
+import { BookOpenCheck, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { CardBody, CardContainer, CardItem } from '@/components/ui/3d-card';
 import { Badge } from '@/components/ui/badge';
 
 const HeroLedgerCanvas = lazy(() => import('./HeroLedgerCanvas'));
@@ -29,34 +28,57 @@ function canUseInteractive3DCanvas(): boolean {
   }
 }
 
-function StaticOrTiltLedgerCard() {
+function FloatingSpinningBook() {
   const { t } = useTranslation();
 
   return (
-    <CardContainer containerClassName="py-2 w-full" className="w-full max-w-[300px]">
-      <CardBody className="h-auto w-full rounded-xl border border-border bg-card/95 p-4 shadow-md">
-        <CardItem translateZ="30" className="flex w-full items-center justify-between gap-2">
-          <Badge variant="secondary" className="font-handwriting text-xs">
-            <BookOpenCheck className="mr-1 size-3.5" aria-hidden="true" />
-            {t('routes.gateway.heroKicker')}
-          </Badge>
-          <Sparkles className="size-4 text-[var(--accent-gold)]" aria-hidden="true" />
-        </CardItem>
-        <CardItem translateZ="45" className="mt-3 text-base font-bold text-foreground">
-          {t('routes.gateway.heroCardTitle')}
-        </CardItem>
-        <CardItem translateZ="35" className="mt-1 text-xs text-muted-foreground">
-          {t('routes.gateway.heroCardSubtitle')}
-        </CardItem>
-        <CardItem
-          translateZ="25"
-          className="mt-3 flex w-full items-center gap-1.5 rounded-lg bg-secondary/80 px-2.5 py-2 text-xs font-medium text-foreground"
-        >
-          <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="truncate">{t('routes.gateway.heroHighlight')}</span>
-        </CardItem>
-      </CardBody>
-    </CardContainer>
+    <div className="bahi-book-stage mx-auto flex flex-col items-center justify-center py-2">
+      <div className="bahi-book-orbit" aria-hidden="true">
+        <div className="bahi-book-3d">
+          {/* Front Emerald Cover */}
+          <div className="bahi-face bahi-front">
+            <div className="bahi-spine-strip" />
+            <div className="bahi-front-inner">
+              <Badge
+                variant="outline"
+                className="font-handwriting border-amber-300/60 bg-amber-400/15 px-2 py-0.5 text-[0.68rem] text-amber-100"
+              >
+                <BookOpenCheck className="mr-1 size-3" aria-hidden="true" />
+                {t('routes.gateway.heroKicker')}
+              </Badge>
+              <div className="bahi-gold-plaquette">
+                <div className="bahi-plaquette-title">{t('routes.gateway.heroCardTitle')}</div>
+                <div className="bahi-plaquette-sub">₹ • GST • 28 Groups</div>
+              </div>
+              <div className="bahi-medallion">₹</div>
+            </div>
+            <div className="bahi-ribbon" />
+          </div>
+
+          {/* Back Hardcover */}
+          <div className="bahi-face bahi-back">
+            <div className="bahi-back-inner">
+              <ShieldCheck className="size-7 text-amber-300" aria-hidden="true" />
+              <span className="mt-1 text-center text-[0.72rem] font-semibold text-emerald-50">
+                {t('routes.gateway.heroCardSubtitle')}
+              </span>
+            </div>
+          </div>
+
+          {/* Left Gold Spine */}
+          <div className="bahi-face bahi-spine">
+            <span className="bahi-spine-rib" />
+            <span className="bahi-spine-rib" />
+            <span className="bahi-spine-rib" />
+            <span className="bahi-spine-rib" />
+          </div>
+
+          {/* Right Cream Pages Edge */}
+          <div className="bahi-face bahi-pages" />
+        </div>
+      </div>
+      <div className="bahi-floor-shadow" aria-hidden="true" />
+    </div>
   );
 }
 
@@ -69,15 +91,18 @@ export function GatewayHeroVisual() {
 
   if (!useWebGL) {
     return (
-      <div className="w-full max-w-[300px] shrink-0" data-testid="hero-fallback-card">
-        <StaticOrTiltLedgerCard />
+      <div
+        className="mx-auto flex w-full max-w-[260px] shrink-0 justify-center md:mx-0"
+        data-testid="hero-fallback-card"
+      >
+        <FloatingSpinningBook />
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-[260px] shrink-0" data-testid="hero-3d-wrapper">
-      <Suspense fallback={<StaticOrTiltLedgerCard />}>
+    <div className="mx-auto w-full max-w-[260px] shrink-0 md:mx-0" data-testid="hero-3d-wrapper">
+      <Suspense fallback={<FloatingSpinningBook />}>
         <HeroLedgerCanvas />
       </Suspense>
     </div>
