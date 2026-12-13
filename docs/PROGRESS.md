@@ -189,3 +189,17 @@ Status: **Completed**
 - User-facing shortcut remapping UI inside Settings.
 - Optional keyboard focus-trap utility inside modals.
 - Native mobile/desktop packaging via Capacitor / Tauri when wrapper distribution begins (see `docs/DISTRIBUTION.md`).
+
+---
+
+## Simple Mode Upgrade — Phase 0: Audit, Branch `simple-mode` & Feature Flag
+
+Status: **Completed**
+
+### Audit Summary
+
+- **Framework & PWA:** React `19.0.0` + Vite `6.2.0` + strict TypeScript (`5.7.3`) + Tailwind CSS v4 + `vite-plugin-pwa` (Workbox `generateSW`, precaching local `woff2`, `js`, `css`, `html`, `png`, `svg` with base path `/hisaab-pro/` for GitHub Pages).
+- **Storage Layer:** `localStorage` (`src/data/preferences.ts`) holds language, theme, font size, and shortcut overrides; Dexie IndexedDB (`hisaabpro_registry` v2 + isolated `company_<uuid>` v8 databases with 22 tables) holds all companies, groups, ledgers, vouchers, stock, GST/TDS, and backups behind `src/data/repositories/`.
+- **Engines & Entitlements:** Pure TS engines under `src/accounting/` (`vouchers.ts`, `balances.ts`, `bills.ts`, `brs.ts`, `stock/`, `gst/`, `tds/`, `reports/`) enforce integer-paise double-entry (`ΣDr = ΣCr`); `FREE_LEDGER_LIMIT = 100` (`src/license/limits.ts`) counts only non-system ledgers.
+- **i18n & Export/PDF:** `i18next` + `react-i18next` (`en.json` + `hi.json`, `1047` keys); Excel via lazy `exceljs` + `xlsx`; PDF printing currently uses `print.css` + `@fontsource/noto-sans-devanagari` (no `pdfjs-dist` or `pdf-lib` yet).
+- **Safety:** Created branch `simple-mode`, added `isSimpleModeEnabled()` flag (`src/core/featureFlags.ts`), and planned isolated `profileMode: 'simple'` Dexie workspace so existing Company Mode data/routes remain untouched.
