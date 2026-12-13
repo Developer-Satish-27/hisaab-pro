@@ -662,9 +662,20 @@
   }
 
   .filter-bar > *,
-  .toolbar-actions > * {
+  .toolbar-actions > *,
+  .segmented-group > * {
     min-width: 0;
     max-width: 100%;
+  }
+
+  .invoice-sheet {
+    padding: 12px;
+  }
+
+  .invoice-doc-badge,
+  .invoice-signatory {
+    min-width: 0;
+    text-align: left;
   }
 
   .shortcut-toast {
@@ -881,6 +892,8 @@ html[data-theme='dark'] .icon-btn.is-danger {
   gap: 5px;
   font-size: 0.875rem;
   font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .form-field-wide {
@@ -897,6 +910,8 @@ html[data-theme='dark'] .icon-btn.is-danger {
   background: var(--bg-surface);
   color: var(--text-primary);
   font-weight: 400;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .form-fieldset {
@@ -1290,8 +1305,10 @@ html[data-theme='dark'] .icon-btn.is-danger {
   background: var(--bg-surface-muted);
 }
 
-.report-table-wrap {
+.report-table-wrap,
+.table-wrap {
   overflow-x: auto;
+  max-width: 100%;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
@@ -1438,6 +1455,7 @@ html[data-theme='dark'] .icon-btn.is-danger {
 /* Phase 4: Bill-wise, BRS, Receivables/Payables & Invoice Print */
 .table-scroll {
   overflow-x: auto;
+  max-width: 100%;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
@@ -1560,7 +1578,7 @@ html[data-theme='dark'] .icon-btn.is-danger {
 
 .brs-summary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 10px;
   margin-bottom: 12px;
 }
