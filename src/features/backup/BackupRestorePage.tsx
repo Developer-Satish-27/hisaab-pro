@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Cloud,
   CloudOff,
@@ -487,436 +490,460 @@ export function BackupRestorePage() {
 
       <div className="settings-stack" style={{ marginTop: 12 }}>
         {/* Section 1: Storage Safety & Persistent Storage */}
-        <section className="settings-row">
-          <div className="settings-row-info" style={{ flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <HardDrive size={18} aria-hidden="true" />
-              <h2>{t('security.storage.sectionTitle')}</h2>
+        <Card className="border-border py-0">
+          <CardContent className="settings-row border-0 p-4">
+            <div className="settings-row-info" style={{ flex: 1 }}>
+              <div className="flex items-center gap-2">
+                <HardDrive size={18} className="text-primary" aria-hidden="true" />
+                <h2>{t('security.storage.sectionTitle')}</h2>
+              </div>
+              <p>{t('security.storage.sectionDesc')}</p>
+              <div className="toolbar-actions mt-2">
+                <Badge
+                  variant="secondary"
+                  className="status-chip"
+                  data-testid="storage-persist-status"
+                >
+                  {t('security.storage.persistedStatus', {
+                    status:
+                      storageReport.persisted === true
+                        ? t('common.yes')
+                        : storageReport.persisted === false
+                          ? t('common.no')
+                          : '—',
+                  })}
+                </Badge>
+                <Badge variant="secondary" className="status-chip" data-testid="storage-usage-chip">
+                  {t('security.storage.usageLabel', {
+                    used: formatBytesCompact(storageReport.usageBytes),
+                    quota: formatBytesCompact(storageReport.quotaBytes),
+                  })}
+                </Badge>
+              </div>
             </div>
-            <p>{t('security.storage.sectionDesc')}</p>
-            <div className="toolbar-row" style={{ marginTop: 8 }}>
-              <span className="status-chip" data-testid="storage-persist-status">
-                {t('security.storage.persistedStatus', {
-                  status:
-                    storageReport.persisted === true
-                      ? t('common.yes')
-                      : storageReport.persisted === false
-                        ? t('common.no')
-                        : '—',
-                })}
-              </span>
-              <span className="status-chip" data-testid="storage-usage-chip">
-                {t('security.storage.usageLabel', {
-                  used: formatBytesCompact(storageReport.usageBytes),
-                  quota: formatBytesCompact(storageReport.quotaBytes),
-                })}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => void handleRequestPersist()}
-            data-testid="request-persist-btn"
-          >
-            {t('security.storage.requestPersistBtn')}
-          </button>
-        </section>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-[44px] px-3.5"
+              onClick={() => void handleRequestPersist()}
+              data-testid="request-persist-btn"
+            >
+              {t('security.storage.requestPersistBtn')}
+            </Button>
+          </CardContent>
+        </Card>
 
         {/* Section 2: Encrypted Local Backup (.hpbackup) & Auto-Save Folder */}
-        <section
-          className="settings-row"
-          style={{ flexDirection: 'column', alignItems: 'stretch' }}
-        >
-          <div className="toolbar-row" style={{ justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ShieldCheck size={18} aria-hidden="true" />
-                <h2>{t('security.backup.localSectionTitle')}</h2>
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <div className="toolbar-row">
+              <div>
+                <div className="flex items-center gap-2">
+                  <ShieldCheck size={18} className="text-primary" aria-hidden="true" />
+                  <CardTitle className="text-base font-bold">
+                    {t('security.backup.localSectionTitle')}
+                  </CardTitle>
+                </div>
+                <CardDescription>{t('security.backup.localSectionDesc')}</CardDescription>
               </div>
-              <p className="page-subtitle">{t('security.backup.localSectionDesc')}</p>
+              {companies.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-[44px] px-3"
+                  onClick={() => void handleDownloadPlainSafetyCheck()}
+                >
+                  {t('security.backup.jsonSnapshotBtn')}
+                </Button>
+              )}
             </div>
-            {companies.length > 0 && (
-              <button
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="form-grid">
+              <label className="form-field">
+                <span>{t('security.backup.companyLabel')}</span>
+                <select
+                  value={selectedCompanyId}
+                  onChange={(e) => {
+                    setSelectedCompanyId(e.target.value);
+                  }}
+                  data-testid="backup-company-select"
+                >
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="form-field">
+                <span>{t('security.backup.passphraseLabel')}</span>
+                <input
+                  type="password"
+                  value={passphrase}
+                  onChange={(e) => {
+                    setPassphrase(e.target.value);
+                  }}
+                  placeholder={t('security.backup.passphrasePlaceholder')}
+                  data-testid="backup-passphrase-input"
+                />
+              </label>
+
+              <label className="form-field">
+                <span>{t('security.backup.confirmPassphraseLabel')}</span>
+                <input
+                  type="password"
+                  value={confirmPassphrase}
+                  onChange={(e) => {
+                    setConfirmPassphrase(e.target.value);
+                  }}
+                  data-testid="backup-confirm-passphrase-input"
+                />
+              </label>
+            </div>
+
+            <div className="toolbar-actions">
+              <Button
                 type="button"
-                className="icon-btn"
-                onClick={() => void handleDownloadPlainSafetyCheck()}
+                variant="default"
+                className="min-h-[44px] px-4"
+                disabled={busy || !selectedCompanyId || !passphrase}
+                onClick={() => void handleLocalBackupDownload()}
+                data-testid="backup-download-btn"
               >
-                {t('security.backup.jsonSnapshotBtn')}
-              </button>
-            )}
-          </div>
+                <Download size={16} aria-hidden="true" />
+                <span>{t('security.backup.downloadEncryptedBtn')}</span>
+              </Button>
 
-          <div className="form-grid" style={{ marginTop: 12 }}>
-            <label className="form-field">
-              <span>{t('security.backup.companyLabel')}</span>
-              <select
-                value={selectedCompanyId}
-                onChange={(e) => {
-                  setSelectedCompanyId(e.target.value);
-                }}
-                data-testid="backup-company-select"
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px] px-3"
+                disabled={busy || !selectedCompanyId || !passphrase}
+                onClick={() => void handleShareBackup()}
+                data-testid="backup-share-btn"
               >
-                {companies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <Share2 size={16} aria-hidden="true" />
+                <span>{t('security.backup.shareBtn')}</span>
+              </Button>
 
-            <label className="form-field">
-              <span>{t('security.backup.passphraseLabel')}</span>
-              <input
-                type="password"
-                value={passphrase}
-                onChange={(e) => {
-                  setPassphrase(e.target.value);
-                }}
-                placeholder={t('security.backup.passphrasePlaceholder')}
-                data-testid="backup-passphrase-input"
-              />
-            </label>
-
-            <label className="form-field">
-              <span>{t('security.backup.confirmPassphraseLabel')}</span>
-              <input
-                type="password"
-                value={confirmPassphrase}
-                onChange={(e) => {
-                  setConfirmPassphrase(e.target.value);
-                }}
-                data-testid="backup-confirm-passphrase-input"
-              />
-            </label>
-          </div>
-
-          <div className="toolbar-row" style={{ marginTop: 12, gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="icon-btn is-primary"
-              disabled={busy || !selectedCompanyId || !passphrase}
-              onClick={() => void handleLocalBackupDownload()}
-              data-testid="backup-download-btn"
-            >
-              <Download size={16} aria-hidden="true" />
-              <span>{t('security.backup.downloadEncryptedBtn')}</span>
-            </button>
-
-            <button
-              type="button"
-              className="icon-btn"
-              disabled={busy || !selectedCompanyId || !passphrase}
-              onClick={() => void handleShareBackup()}
-              data-testid="backup-share-btn"
-            >
-              <Share2 size={16} aria-hidden="true" />
-              <span>{t('security.backup.shareBtn')}</span>
-            </button>
-
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => void handlePickAutoSaveFolder()}
-              data-testid="backup-folder-btn"
-            >
-              <FolderOpen size={16} aria-hidden="true" />
-              <span>
-                {autoSaveFolderName
-                  ? t('security.backup.folderActive', { folder: autoSaveFolderName })
-                  : t('security.backup.chooseFolderBtn')}
-              </span>
-            </button>
-          </div>
-        </section>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px] px-3"
+                onClick={() => void handlePickAutoSaveFolder()}
+                data-testid="backup-folder-btn"
+              >
+                <FolderOpen size={16} aria-hidden="true" />
+                <span>
+                  {autoSaveFolderName
+                    ? t('security.backup.folderActive', { folder: autoSaveFolderName })
+                    : t('security.backup.chooseFolderBtn')}
+                </span>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Section 3: Restore with Preview & Pre-Restore Auto-Snapshot */}
-        <section
-          className="settings-row"
-          style={{ flexDirection: 'column', alignItems: 'stretch' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Upload size={18} aria-hidden="true" />
-            <h2>{t('security.backup.restoreSectionTitle')}</h2>
-          </div>
-          <p className="page-subtitle">{t('security.backup.restoreSectionDesc')}</p>
-
-          <div className="form-grid" style={{ marginTop: 12 }}>
-            <label className="form-field">
-              <span>{t('security.backup.pickFileLabel')}</span>
-              <input
-                type="file"
-                accept=".hpbackup,.json"
-                onChange={handleRestoreFilePick}
-                data-testid="backup-restore-file-input"
-              />
-            </label>
-
-            <label className="form-field">
-              <span>{t('security.backup.restorePassphraseLabel')}</span>
-              <input
-                type="password"
-                value={restorePassphrase}
-                onChange={(e) => {
-                  setRestorePassphrase(e.target.value);
-                }}
-                data-testid="backup-restore-passphrase"
-              />
-            </label>
-          </div>
-
-          <div className="toolbar-row" style={{ marginTop: 10 }}>
-            <button
-              type="button"
-              className="icon-btn is-primary"
-              disabled={busy || !pendingRestoreBytes}
-              onClick={() => void handleInspectRestore()}
-              data-testid="backup-inspect-btn"
-            >
-              <span>
-                {restoreFileName
-                  ? t('security.backup.inspectFileBtn', { filename: restoreFileName })
-                  : t('security.backup.inspectBtn')}
-              </span>
-            </button>
-          </div>
-
-          {restorePreview && (
-            <div
-              className="opening-summary-banner is-balanced"
-              style={{ marginTop: 12 }}
-              data-testid="backup-restore-preview"
-            >
-              <div>
-                <strong>
-                  {restorePreview.companyName} ({restorePreview.companyState})
-                </strong>
-                <p style={{ margin: '4px 0' }}>
-                  {t('security.backup.previewSummary', {
-                    date: formatDisplayDate(restorePreview.exportedAt.slice(0, 10)),
-                    fromSchema: restorePreview.sourceSchemaVersion,
-                    toSchema: restorePreview.migratedToSchemaVersion,
-                    groups: restorePreview.counts.groups,
-                    ledgers: restorePreview.counts.ledgers,
-                    vouchers: restorePreview.counts.vouchers,
-                    items: restorePreview.counts.stockItems,
-                  })}
-                </p>
-                <p className="muted-text" style={{ margin: '0 0 8px' }}>
-                  {t('security.backup.preSnapshotAutoNotice')}
-                </p>
-                <button
-                  type="button"
-                  className="icon-btn is-primary"
-                  disabled={busy}
-                  onClick={() => void handleConfirmRestore()}
-                  data-testid="backup-restore-confirm-btn"
-                >
-                  {t('security.backup.confirmRestoreBtn')}
-                </button>
-              </div>
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <div className="flex items-center gap-2">
+              <Upload size={18} className="text-primary" aria-hidden="true" />
+              <CardTitle className="text-base font-bold">
+                {t('security.backup.restoreSectionTitle')}
+              </CardTitle>
             </div>
-          )}
+            <CardDescription>{t('security.backup.restoreSectionDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="form-grid">
+              <label className="form-field">
+                <span>{t('security.backup.pickFileLabel')}</span>
+                <input
+                  type="file"
+                  accept=".hpbackup,.json"
+                  onChange={handleRestoreFilePick}
+                  data-testid="backup-restore-file-input"
+                />
+              </label>
 
-          {preSnapshots.length > 0 && (
-            <div style={{ marginTop: 14 }}>
-              <h3 style={{ fontSize: '0.95rem', marginBottom: 6 }}>
-                {t('security.backup.preRestoreListTitle')}
-              </h3>
+              <label className="form-field">
+                <span>{t('security.backup.restorePassphraseLabel')}</span>
+                <input
+                  type="password"
+                  value={restorePassphrase}
+                  onChange={(e) => {
+                    setRestorePassphrase(e.target.value);
+                  }}
+                  data-testid="backup-restore-passphrase"
+                />
+              </label>
+            </div>
+
+            <div className="toolbar-actions">
+              <Button
+                type="button"
+                variant="default"
+                className="min-h-[44px] px-4"
+                disabled={busy || !pendingRestoreBytes}
+                onClick={() => void handleInspectRestore()}
+                data-testid="backup-inspect-btn"
+              >
+                <span>
+                  {restoreFileName
+                    ? t('security.backup.inspectFileBtn', { filename: restoreFileName })
+                    : t('security.backup.inspectBtn')}
+                </span>
+              </Button>
+            </div>
+
+            {restorePreview && (
+              <div
+                className="opening-summary-banner is-balanced"
+                data-testid="backup-restore-preview"
+              >
+                <div>
+                  <strong>
+                    {restorePreview.companyName} ({restorePreview.companyState})
+                  </strong>
+                  <p style={{ margin: '4px 0' }}>
+                    {t('security.backup.previewSummary', {
+                      date: formatDisplayDate(restorePreview.exportedAt.slice(0, 10)),
+                      fromSchema: restorePreview.sourceSchemaVersion,
+                      toSchema: restorePreview.migratedToSchemaVersion,
+                      groups: restorePreview.counts.groups,
+                      ledgers: restorePreview.counts.ledgers,
+                      vouchers: restorePreview.counts.vouchers,
+                      items: restorePreview.counts.stockItems,
+                    })}
+                  </p>
+                  <p className="muted-text mb-2">{t('security.backup.preSnapshotAutoNotice')}</p>
+                  <Button
+                    type="button"
+                    variant="default"
+                    className="min-h-[44px] px-4"
+                    disabled={busy}
+                    onClick={() => void handleConfirmRestore()}
+                    data-testid="backup-restore-confirm-btn"
+                  >
+                    {t('security.backup.confirmRestoreBtn')}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {preSnapshots.length > 0 && (
+              <div className="mt-2">
+                <h3 className="mb-1.5 text-sm font-semibold">
+                  {t('security.backup.preRestoreListTitle')}
+                </h3>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>{t('routes.companies.title')}</th>
+                        <th>{t('vouchers.dateLabel')}</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {preSnapshots.map((s) => (
+                        <tr key={s.id}>
+                          <td>{s.companyName}</td>
+                          <td>{formatDisplayDate(s.createdAt.slice(0, 10))}</td>
+                          <td>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="min-h-[44px] px-3"
+                              onClick={() => {
+                                handleDownloadPreSnapshot(s);
+                              }}
+                            >
+                              <Download size={14} aria-hidden="true" />
+                              <span>{t('security.backup.downloadJsonBtn')}</span>
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Section 4: Google Drive Backup (drive.appdata) */}
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <div className="toolbar-row">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Cloud size={18} className="text-primary" aria-hidden="true" />
+                  <CardTitle className="text-base font-bold">
+                    {t('security.drive.sectionTitle')}
+                  </CardTitle>
+                </div>
+                <CardDescription>{t('security.drive.sectionDesc')}</CardDescription>
+              </div>
+              <Badge
+                variant={driveConnected ? 'default' : 'secondary'}
+                className={`status-chip ${driveConnected ? 'is-accent' : ''}`}
+                data-testid="drive-status-chip"
+              >
+                {driveConnected ? t('security.drive.connected') : t('security.drive.disconnected')}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="form-grid">
+              <label className="form-field form-field-wide">
+                <span>{t('security.drive.clientIdLabel')}</span>
+                <input
+                  type="text"
+                  value={driveClientIdInput}
+                  onChange={(e) => {
+                    setDriveClientIdInput(e.target.value);
+                  }}
+                  placeholder="1234567890-abc.apps.googleusercontent.com"
+                  data-testid="drive-client-id-input"
+                />
+              </label>
+            </div>
+
+            <div className="toolbar-actions">
+              {!driveConnected ? (
+                <Button
+                  type="button"
+                  variant="default"
+                  className="min-h-[44px] px-4"
+                  disabled={busy}
+                  onClick={() => void handleConnectDrive()}
+                  data-testid="drive-connect-btn"
+                >
+                  <Cloud size={16} aria-hidden="true" />
+                  <span>{t('security.drive.connectBtn')}</span>
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="default"
+                    className="min-h-[44px] px-4"
+                    disabled={busy || !selectedCompanyId || !passphrase}
+                    onClick={() => void handleUploadDriveNow()}
+                    data-testid="drive-backup-now-btn"
+                  >
+                    <Upload size={16} aria-hidden="true" />
+                    <span>{t('security.drive.backupNowBtn')}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-[44px] px-3"
+                    disabled={busy}
+                    onClick={() => {
+                      const tok = getInMemoryDriveToken();
+                      if (tok) void refreshDriveFiles(tok);
+                    }}
+                  >
+                    <RefreshCw size={15} aria-hidden="true" />
+                    <span>{t('security.drive.refreshBtn')}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-[44px] px-3"
+                    onClick={handleDisconnectDrive}
+                    data-testid="drive-disconnect-btn"
+                  >
+                    <CloudOff size={15} aria-hidden="true" />
+                    <span>{t('security.drive.disconnectBtn')}</span>
+                  </Button>
+                </>
+              )}
+            </div>
+
+            <div className="checkbox-row">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={autoBackupCfg.enabled}
+                  onChange={(e) => {
+                    void handleSaveAutoBackupCfg({ enabled: e.target.checked });
+                  }}
+                  data-testid="drive-autobackup-toggle"
+                />
+                <span>
+                  {t('security.drive.autoBackupToggle', {
+                    count: autoBackupCfg.everyNChanges,
+                    max: autoBackupCfg.maxDriveBackups,
+                  })}
+                </span>
+              </label>
+            </div>
+
+            {driveConnected && (
               <div className="table-wrap">
-                <table className="data-table">
+                <table className="data-table" data-testid="drive-backups-table">
                   <thead>
                     <tr>
-                      <th>{t('routes.companies.title')}</th>
+                      <th>{t('security.drive.colFile')}</th>
                       <th>{t('vouchers.dateLabel')}</th>
+                      <th className="num-col">{t('security.drive.colSize')}</th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {preSnapshots.map((s) => (
-                      <tr key={s.id}>
-                        <td>{s.companyName}</td>
-                        <td>{formatDisplayDate(s.createdAt.slice(0, 10))}</td>
+                    {driveFiles.map((f) => (
+                      <tr key={f.id}>
+                        <td>{f.name}</td>
                         <td>
-                          <button
+                          {f.modifiedTime ? formatDisplayDate(f.modifiedTime.slice(0, 10)) : '—'}
+                        </td>
+                        <td className="num-col">{formatBytesCompact(f.size)}</td>
+                        <td className="toolbar-row" style={{ gap: 6 }}>
+                          <Button
                             type="button"
-                            className="icon-btn"
-                            onClick={() => {
-                              handleDownloadPreSnapshot(s);
-                            }}
+                            variant="outline"
+                            className="min-h-[44px] px-3"
+                            onClick={() => void handleInspectDriveFile(f)}
                           >
-                            <Download size={14} aria-hidden="true" />
-                            <span>{t('security.backup.downloadJsonBtn')}</span>
-                          </button>
+                            {t('security.backup.inspectBtn')}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            className="min-h-[44px] min-w-[44px] px-2.5"
+                            onClick={() => void handleDeleteDriveFile(f)}
+                            aria-label={t('common.delete')}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                          </Button>
                         </td>
                       </tr>
                     ))}
+                    {driveFiles.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="empty-state-cell">
+                          {t('security.drive.emptyList')}
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
-            </div>
-          )}
-        </section>
-
-        {/* Section 4: Google Drive Backup (drive.appdata) */}
-        <section
-          className="settings-row"
-          style={{ flexDirection: 'column', alignItems: 'stretch' }}
-        >
-          <div className="toolbar-row" style={{ justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Cloud size={18} aria-hidden="true" />
-                <h2>{t('security.drive.sectionTitle')}</h2>
-              </div>
-              <p className="page-subtitle">{t('security.drive.sectionDesc')}</p>
-            </div>
-            <span
-              className={`status-chip ${driveConnected ? 'is-accent' : ''}`}
-              data-testid="drive-status-chip"
-            >
-              {driveConnected ? t('security.drive.connected') : t('security.drive.disconnected')}
-            </span>
-          </div>
-
-          <div className="form-grid" style={{ marginTop: 12 }}>
-            <label className="form-field form-field-wide">
-              <span>{t('security.drive.clientIdLabel')}</span>
-              <input
-                type="text"
-                value={driveClientIdInput}
-                onChange={(e) => {
-                  setDriveClientIdInput(e.target.value);
-                }}
-                placeholder="1234567890-abc.apps.googleusercontent.com"
-                data-testid="drive-client-id-input"
-              />
-            </label>
-          </div>
-
-          <div className="toolbar-row" style={{ marginTop: 10, gap: 8, flexWrap: 'wrap' }}>
-            {!driveConnected ? (
-              <button
-                type="button"
-                className="icon-btn is-primary"
-                disabled={busy}
-                onClick={() => void handleConnectDrive()}
-                data-testid="drive-connect-btn"
-              >
-                <Cloud size={16} aria-hidden="true" />
-                <span>{t('security.drive.connectBtn')}</span>
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="icon-btn is-primary"
-                  disabled={busy || !selectedCompanyId || !passphrase}
-                  onClick={() => void handleUploadDriveNow()}
-                  data-testid="drive-backup-now-btn"
-                >
-                  <Upload size={16} aria-hidden="true" />
-                  <span>{t('security.drive.backupNowBtn')}</span>
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  disabled={busy}
-                  onClick={() => {
-                    const tok = getInMemoryDriveToken();
-                    if (tok) void refreshDriveFiles(tok);
-                  }}
-                >
-                  <RefreshCw size={15} aria-hidden="true" />
-                  <span>{t('security.drive.refreshBtn')}</span>
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={handleDisconnectDrive}
-                  data-testid="drive-disconnect-btn"
-                >
-                  <CloudOff size={15} aria-hidden="true" />
-                  <span>{t('security.drive.disconnectBtn')}</span>
-                </button>
-              </>
             )}
-          </div>
 
-          <div className="checkbox-row" style={{ marginTop: 12 }}>
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={autoBackupCfg.enabled}
-                onChange={(e) => {
-                  void handleSaveAutoBackupCfg({ enabled: e.target.checked });
-                }}
-                data-testid="drive-autobackup-toggle"
-              />
-              <span>
-                {t('security.drive.autoBackupToggle', {
-                  count: autoBackupCfg.everyNChanges,
-                  max: autoBackupCfg.maxDriveBackups,
-                })}
-              </span>
-            </label>
-          </div>
-
-          {driveConnected && (
-            <div className="table-wrap" style={{ marginTop: 12 }}>
-              <table className="data-table" data-testid="drive-backups-table">
-                <thead>
-                  <tr>
-                    <th>{t('security.drive.colFile')}</th>
-                    <th>{t('vouchers.dateLabel')}</th>
-                    <th className="num-col">{t('security.drive.colSize')}</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {driveFiles.map((f) => (
-                    <tr key={f.id}>
-                      <td>{f.name}</td>
-                      <td>
-                        {f.modifiedTime ? formatDisplayDate(f.modifiedTime.slice(0, 10)) : '—'}
-                      </td>
-                      <td className="num-col">{formatBytesCompact(f.size)}</td>
-                      <td className="toolbar-row" style={{ gap: 6 }}>
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          onClick={() => void handleInspectDriveFile(f)}
-                        >
-                          {t('security.backup.inspectBtn')}
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          onClick={() => void handleDeleteDriveFile(f)}
-                          aria-label={t('common.delete')}
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {driveFiles.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="empty-state-cell">
-                        {t('security.drive.emptyList')}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <p className="muted-text" style={{ marginTop: 8 }}>
-            {t('security.drive.setupGuideNote')} ({formatINR(0).slice(0, 1)}{' '}
-            <code>VITE_GOOGLE_CLIENT_ID</code>)
-          </p>
-        </section>
+            <p className="muted-text">
+              {t('security.drive.setupGuideNote')} ({formatINR(0).slice(0, 1)}{' '}
+              <code>VITE_GOOGLE_CLIENT_ID</code>)
+            </p>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

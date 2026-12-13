@@ -25,6 +25,9 @@ import {
 } from '../../license/purchaseConfig';
 import { useEntitlement } from '../../license/useEntitlement';
 import { useCompany } from '../company/useCompany';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function UpgradePage() {
   const { t } = useTranslation();
@@ -111,12 +114,13 @@ export function UpgradePage() {
           <h1 className="page-title">{t('license.pageTitle')}</h1>
           <p className="page-subtitle">{t('license.pageSubtitle')}</p>
         </div>
-        <span
+        <Badge
+          variant={isPremium ? 'default' : 'secondary'}
           className={`status-chip ${isPremium ? 'is-accent' : ''}`}
           data-testid="upgrade-plan-status-chip"
         >
           {isPremium ? t('license.planLifetimeBadge') : t('license.planFreeBadge')}
-        </span>
+        </Badge>
       </div>
 
       {statusMsg && (
@@ -132,223 +136,224 @@ export function UpgradePage() {
 
       <div className="settings-stack" style={{ marginTop: 12 }}>
         {/* 1. Usage Meter */}
-        <section
-          className="settings-row"
-          style={{ flexDirection: 'column', alignItems: 'stretch' }}
-        >
-          <div className="toolbar-row" style={{ justifyContent: 'space-between' }}>
-            <div>
-              <h2>{t('license.usageTitle')}</h2>
-              <p className="page-subtitle">
-                {activeCompany
-                  ? isPremium
-                    ? t('license.usageUnlimitedCompany', {
-                        company: activeCompany.name,
-                        used: usedLedgers,
-                      })
-                    : t('license.usageFreeCompany', {
-                        company: activeCompany.name,
-                        used: usedLedgers,
-                        limit: FREE_LEDGER_LIMIT,
-                      })
-                  : t('license.usageNoCompany')}
-              </p>
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <div className="toolbar-row">
+              <div>
+                <CardTitle className="text-base font-bold">{t('license.usageTitle')}</CardTitle>
+                <CardDescription>
+                  {activeCompany
+                    ? isPremium
+                      ? t('license.usageUnlimitedCompany', {
+                          company: activeCompany.name,
+                          used: usedLedgers,
+                        })
+                      : t('license.usageFreeCompany', {
+                          company: activeCompany.name,
+                          used: usedLedgers,
+                          limit: FREE_LEDGER_LIMIT,
+                        })
+                    : t('license.usageNoCompany')}
+                </CardDescription>
+              </div>
+              <strong data-testid="upgrade-usage-meter">
+                {isPremium
+                  ? `${String(usedLedgers)} / ∞`
+                  : `${String(usedLedgers)} / ${String(FREE_LEDGER_LIMIT)}`}
+              </strong>
             </div>
-            <strong data-testid="upgrade-usage-meter">
-              {isPremium
-                ? `${String(usedLedgers)} / ∞`
-                : `${String(usedLedgers)} / ${String(FREE_LEDGER_LIMIT)}`}
-            </strong>
-          </div>
-
-          <div
-            style={{
-              height: 10,
-              borderRadius: 999,
-              background: 'var(--border-subtle)',
-              overflow: 'hidden',
-              marginTop: 10,
-            }}
-            aria-label={t('license.usageTitle')}
-          >
+          </CardHeader>
+          <CardContent>
             <div
-              style={{
-                width: `${String(usagePct)}%`,
-                height: '100%',
-                background: isPremium
-                  ? 'var(--accent)'
-                  : usedLedgers >= FREE_LEDGER_LIMIT
-                    ? 'var(--danger)'
-                    : 'var(--accent)',
-              }}
-            />
-          </div>
+              className="h-2.5 overflow-hidden rounded-full bg-border"
+              aria-label={t('license.usageTitle')}
+            >
+              <div
+                style={{
+                  width: `${String(usagePct)}%`,
+                  height: '100%',
+                  background: isPremium
+                    ? 'var(--accent-primary)'
+                    : usedLedgers >= FREE_LEDGER_LIMIT
+                      ? '#dc2626'
+                      : 'var(--accent-primary)',
+                }}
+              />
+            </div>
 
-          <p className="muted-text" style={{ marginTop: 8 }}>
-            <ShieldCheck size={14} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-            {t('license.neverLockedGuarantee')}
-          </p>
-        </section>
+            <p className="muted-text mt-2">
+              <ShieldCheck size={14} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+              {t('license.neverLockedGuarantee')}
+            </p>
+          </CardContent>
+        </Card>
 
         {/* 2. Activated Certificate OR Activate Form */}
         {isPremium && entitlement ? (
-          <section
-            className="settings-row"
-            style={{ flexDirection: 'column', alignItems: 'stretch' }}
-            data-testid="license-active-card"
-          >
-            <div className="toolbar-row" style={{ justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Award size={20} aria-hidden="true" />
-                <h2>{t('license.activeCertificateTitle')}</h2>
-              </div>
-              <button
-                type="button"
-                className="icon-btn is-danger"
-                onClick={() => void handleDeactivate()}
-                data-testid="deactivate-license-btn"
-              >
-                <Trash2 size={15} aria-hidden="true" />
-                <span>{t('license.deactivateBtn')}</span>
-              </button>
-            </div>
-
-            <div className="opening-summary-banner is-balanced" style={{ marginTop: 10 }}>
-              <div className="opening-summary-row">
-                <span>
-                  {t('license.issuedToLabel')}:{' '}
-                  <strong data-testid="license-issued-to">{entitlement.payload.issuedTo}</strong>
-                </span>
-                <span>
-                  {t('license.licenseIdLabel')}: <strong>{entitlement.payload.licenseId}</strong>
-                </span>
-                <span>
-                  {t('license.planLabel')}: <strong>{t('license.planLifetimeBadge')}</strong>
-                </span>
-                <span>
-                  {t('license.issuedAtLabel')}:{' '}
-                  <strong>{formatDisplayDate(entitlement.payload.issuedAt.slice(0, 10))}</strong>
-                </span>
-              </div>
-            </div>
-          </section>
-        ) : (
-          <section
-            className="settings-row"
-            style={{ flexDirection: 'column', alignItems: 'stretch' }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <KeyRound size={18} aria-hidden="true" />
-              <h2>{t('license.activateHeading')}</h2>
-            </div>
-            <p className="page-subtitle">{t('license.activateDesc')}</p>
-
-            <form
-              onSubmit={(e) => void handleActivate(e)}
-              className="form-stack"
-              style={{ marginTop: 10 }}
-            >
-              <label className="form-field">
-                <span>{t('license.keyInputLabel')}</span>
-                <textarea
-                  rows={3}
-                  value={keyInput}
-                  onChange={(e) => {
-                    setKeyInput(e.target.value);
-                  }}
-                  placeholder="HP1-XXXXX-XXXXX-XXXXX-..."
-                  style={{ fontFamily: 'monospace' }}
-                  data-testid="license-key-input"
-                />
-              </label>
-
-              <div className="toolbar-row" style={{ gap: 8 }}>
-                <button
-                  type="submit"
-                  className="icon-btn is-primary"
-                  disabled={activating}
-                  data-testid="activate-license-btn"
+          <Card className="border-primary/40" data-testid="license-active-card">
+            <CardHeader className="pb-2">
+              <div className="toolbar-row">
+                <div className="flex items-center gap-2">
+                  <Award size={20} className="text-primary" aria-hidden="true" />
+                  <CardTitle className="text-base font-bold">
+                    {t('license.activeCertificateTitle')}
+                  </CardTitle>
+                </div>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="min-h-[44px] px-3"
+                  onClick={() => void handleDeactivate()}
+                  data-testid="deactivate-license-btn"
                 >
-                  <LockOpen size={16} aria-hidden="true" />
-                  <span>{t('license.activateBtn')}</span>
-                </button>
-                <Link to="/masters" className="icon-btn">
-                  {t('nav.masters')}
-                </Link>
+                  <Trash2 size={15} aria-hidden="true" />
+                  <span>{t('license.deactivateBtn')}</span>
+                </Button>
               </div>
-            </form>
-          </section>
+            </CardHeader>
+            <CardContent>
+              <div className="opening-summary-banner is-balanced">
+                <div className="opening-summary-row">
+                  <span>
+                    {t('license.issuedToLabel')}:{' '}
+                    <strong data-testid="license-issued-to">{entitlement.payload.issuedTo}</strong>
+                  </span>
+                  <span>
+                    {t('license.licenseIdLabel')}: <strong>{entitlement.payload.licenseId}</strong>
+                  </span>
+                  <span>
+                    {t('license.planLabel')}: <strong>{t('license.planLifetimeBadge')}</strong>
+                  </span>
+                  <span>
+                    {t('license.issuedAtLabel')}:{' '}
+                    <strong>{formatDisplayDate(entitlement.payload.issuedAt.slice(0, 10))}</strong>
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="border-border">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <KeyRound size={18} className="text-primary" aria-hidden="true" />
+                <CardTitle className="text-base font-bold">
+                  {t('license.activateHeading')}
+                </CardTitle>
+              </div>
+              <CardDescription>{t('license.activateDesc')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={(e) => void handleActivate(e)} className="form-stack">
+                <label className="form-field">
+                  <span>{t('license.keyInputLabel')}</span>
+                  <textarea
+                    rows={3}
+                    value={keyInput}
+                    onChange={(e) => {
+                      setKeyInput(e.target.value);
+                    }}
+                    placeholder="HP1-XXXXX-XXXXX-XXXXX-..."
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
+                    data-testid="license-key-input"
+                  />
+                </label>
+
+                <div className="toolbar-actions">
+                  <Button
+                    type="submit"
+                    variant="default"
+                    className="min-h-[44px] px-4"
+                    disabled={activating}
+                    data-testid="activate-license-btn"
+                  >
+                    <LockOpen size={16} aria-hidden="true" />
+                    <span>{t('license.activateBtn')}</span>
+                  </Button>
+                  <Link to="/masters" className="icon-btn">
+                    {t('nav.masters')}
+                  </Link>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         )}
 
         {/* 3. Benefits & Config-Driven Purchase Options */}
-        <section
-          className="settings-row"
-          style={{ flexDirection: 'column', alignItems: 'stretch' }}
-        >
-          <h2>
-            {t('license.benefitsTitle')} — {formatINR(LIFETIME_PURCHASE_CONFIG.priceInr * 100)}
-          </h2>
-          <ul style={{ margin: '8px 0 14px 1.25rem', lineHeight: 1.7 }}>
-            <li>
-              <CheckCircle2 size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-              {t('license.benefitUnlimited')}
-            </li>
-            <li>
-              <CheckCircle2 size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-              {t('license.benefitOffline')}
-            </li>
-            <li>
-              <CheckCircle2 size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-              {t('license.benefitNoDeviceLock')}
-            </li>
-            <li>
-              <CheckCircle2 size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-              {t('license.benefitDataSafe')}
-            </li>
-          </ul>
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base font-bold">
+              {t('license.benefitsTitle')} — {formatINR(LIFETIME_PURCHASE_CONFIG.priceInr * 100)}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="m-0 mb-3 list-none space-y-1.5 pl-0 text-sm leading-relaxed">
+              <li>
+                <CheckCircle2 size={14} className="mr-1.5 inline text-primary" aria-hidden="true" />
+                {t('license.benefitUnlimited')}
+              </li>
+              <li>
+                <CheckCircle2 size={14} className="mr-1.5 inline text-primary" aria-hidden="true" />
+                {t('license.benefitOffline')}
+              </li>
+              <li>
+                <CheckCircle2 size={14} className="mr-1.5 inline text-primary" aria-hidden="true" />
+                {t('license.benefitNoDeviceLock')}
+              </li>
+              <li>
+                <CheckCircle2 size={14} className="mr-1.5 inline text-primary" aria-hidden="true" />
+                {t('license.benefitDataSafe')}
+              </li>
+            </ul>
 
-          <h3 style={{ fontSize: '1rem', marginBottom: 6 }}>{t('license.howToBuyTitle')}</h3>
-          <p className="page-subtitle" style={{ marginBottom: 10 }}>
-            {t('license.howToBuyDesc', { upi: LIFETIME_PURCHASE_CONFIG.upiId })}
-          </p>
+            <h3 className="mb-1 text-base font-semibold">{t('license.howToBuyTitle')}</h3>
+            <p className="page-subtitle mb-3">
+              {t('license.howToBuyDesc', { upi: LIFETIME_PURCHASE_CONFIG.upiId })}
+            </p>
 
-          <div className="toolbar-row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <a
-              href={buildUpiPaymentLink()}
-              className="icon-btn is-primary"
-              data-testid="purchase-upi-link"
-            >
-              <span>{t('license.payUpiBtn', { upi: LIFETIME_PURCHASE_CONFIG.upiId })}</span>
-            </a>
-            <button type="button" className="icon-btn" onClick={() => void handleCopyUpi()}>
-              <Copy size={15} aria-hidden="true" />
-              <span>{upiCopied ? t('license.upiCopied') : t('license.copyUpiBtn')}</span>
-            </button>
-            <a
-              href={buildWhatsAppPurchaseLink()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="icon-btn"
-              data-testid="purchase-whatsapp-link"
-            >
-              <MessageCircle size={15} aria-hidden="true" />
-              <span>{t('license.whatsappBtn')}</span>
-            </a>
-            <a
-              href={LIFETIME_PURCHASE_CONFIG.websiteUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="icon-btn"
-              data-testid="purchase-website-link"
-            >
-              <ExternalLink size={15} aria-hidden="true" />
-              <span>{t('license.websiteBtn')}</span>
-            </a>
-          </div>
-          <p className="muted-text" style={{ marginTop: 8 }}>
-            {t('license.supportEmailNote', { email: LIFETIME_PURCHASE_CONFIG.supportEmail })}
-          </p>
-        </section>
+            <div className="toolbar-actions">
+              <a
+                href={buildUpiPaymentLink()}
+                className="icon-btn is-primary"
+                data-testid="purchase-upi-link"
+              >
+                <span>{t('license.payUpiBtn', { upi: LIFETIME_PURCHASE_CONFIG.upiId })}</span>
+              </a>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px] px-3"
+                onClick={() => void handleCopyUpi()}
+              >
+                <Copy size={15} aria-hidden="true" />
+                <span>{upiCopied ? t('license.upiCopied') : t('license.copyUpiBtn')}</span>
+              </Button>
+              <a
+                href={buildWhatsAppPurchaseLink()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="icon-btn"
+                data-testid="purchase-whatsapp-link"
+              >
+                <MessageCircle size={15} aria-hidden="true" />
+                <span>{t('license.whatsappBtn')}</span>
+              </a>
+              <a
+                href={LIFETIME_PURCHASE_CONFIG.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="icon-btn"
+                data-testid="purchase-website-link"
+              >
+                <ExternalLink size={15} aria-hidden="true" />
+                <span>{t('license.websiteBtn')}</span>
+              </a>
+            </div>
+            <p className="muted-text mt-2">
+              {t('license.supportEmailNote', { email: LIFETIME_PURCHASE_CONFIG.supportEmail })}
+            </p>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

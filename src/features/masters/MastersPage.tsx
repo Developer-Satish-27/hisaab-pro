@@ -11,6 +11,8 @@ import { InventoryMastersPanel } from './InventoryMastersPanel';
 import { LedgersPanel } from './LedgersPanel';
 import { StarterTemplatesPanel } from './StarterTemplatesPanel';
 import { TaxMastersPanel } from './TaxMastersPanel';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 type MastersTab = 'ledgers' | 'groups' | 'inventory' | 'tax' | 'templates';
 
@@ -55,18 +57,24 @@ export function MastersPage() {
         <h1 className="page-title">{t('routes.masters.title')}</h1>
         <p className="page-subtitle">{t('routes.masters.needCompany')}</p>
         <div className="toolbar-actions" style={{ marginTop: 16 }}>
-          <button type="button" className="icon-btn is-primary" onClick={openWizard}>
-            {t('routes.companies.createBtn')}
-          </button>
-          <button
+          <Button
             type="button"
-            className="icon-btn"
+            variant="default"
+            className="min-h-[44px] px-4"
+            onClick={openWizard}
+          >
+            {t('routes.companies.createBtn')}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-[44px] px-4"
             onClick={() => {
               void navigate('/companies');
             }}
           >
             {t('routes.masters.goToCompanies')}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -79,7 +87,11 @@ export function MastersPage() {
           <h1 className="page-title">{t('routes.masters.title')}</h1>
           <p className="page-subtitle">{t('routes.masters.subtitle')}</p>
         </div>
-        {activeCompany && <span className="status-chip is-accent">{activeCompany.name}</span>}
+        {activeCompany && (
+          <Badge variant="secondary" className="status-chip is-accent">
+            {activeCompany.name}
+          </Badge>
+        )}
       </div>
 
       {activeCompany && (
@@ -115,66 +127,71 @@ export function MastersPage() {
           </div>
 
           <div className="segmented-group" role="tablist" style={{ marginTop: 14 }}>
-            <button
+            <Button
               type="button"
               role="tab"
+              variant={tab === 'ledgers' ? 'default' : 'outline'}
               aria-selected={tab === 'ledgers'}
-              className={`segment-btn${tab === 'ledgers' ? ' is-active' : ''}`}
+              className="min-h-[44px] px-3.5"
               onClick={() => {
                 setTab('ledgers');
               }}
               data-testid="masters-tab-ledgers"
             >
               {t('routes.masters.tabs.ledgers')} ({ledgers.length})
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               role="tab"
+              variant={tab === 'groups' ? 'default' : 'outline'}
               aria-selected={tab === 'groups'}
-              className={`segment-btn${tab === 'groups' ? ' is-active' : ''}`}
+              className="min-h-[44px] px-3.5"
               onClick={() => {
                 setTab('groups');
               }}
               data-testid="masters-tab-groups"
             >
               {t('routes.masters.tabs.groups')} ({groups.length})
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               role="tab"
+              variant={tab === 'inventory' ? 'default' : 'outline'}
               aria-selected={tab === 'inventory'}
-              className={`segment-btn${tab === 'inventory' ? ' is-active' : ''}`}
+              className="min-h-[44px] px-3.5"
               onClick={() => {
                 setTab('inventory');
               }}
               data-testid="masters-tab-inventory"
             >
               {t('routes.masters.tabs.inventory')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               role="tab"
+              variant={tab === 'tax' ? 'default' : 'outline'}
               aria-selected={tab === 'tax'}
-              className={`segment-btn${tab === 'tax' ? ' is-active' : ''}`}
+              className="min-h-[44px] px-3.5"
               onClick={() => {
                 setTab('tax');
               }}
               data-testid="masters-tab-tax"
             >
               {t('routes.masters.tabs.tax')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               role="tab"
+              variant={tab === 'templates' ? 'default' : 'outline'}
               aria-selected={tab === 'templates'}
-              className={`segment-btn${tab === 'templates' ? ' is-active' : ''}`}
+              className="min-h-[44px] px-3.5"
               onClick={() => {
                 setTab('templates');
               }}
               data-testid="masters-tab-templates"
             >
               {t('routes.masters.tabs.templates')}
-            </button>
+            </Button>
           </div>
 
           <div style={{ marginTop: 16 }}>

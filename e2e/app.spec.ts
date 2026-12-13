@@ -1049,7 +1049,11 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
       '/transactions',
       '/vouchers/payment',
       '/reports',
+      '/utilities',
+      '/utilities/backup',
+      '/upgrade',
       '/settings',
+      '/help',
     ];
 
     await page.goto('/');

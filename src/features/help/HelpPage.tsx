@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { BookOpen, Keyboard, RotateCcw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useShortcuts } from '../../ui/shortcuts';
 import { ONBOARDING_STORAGE_KEY } from '../gateway/onboardingStorage';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function HelpPage() {
   const { t } = useTranslation();
@@ -22,82 +24,90 @@ export function HelpPage() {
           <p className="page-subtitle">{t('help.subtitle')}</p>
         </div>
         <div className="toolbar-actions">
-          <button
+          <Button
             type="button"
-            className="icon-btn"
+            variant="outline"
+            className="min-h-[44px] px-3"
             onClick={toggleHelp}
             data-testid="help-open-shortcuts-btn"
           >
             <Keyboard size={16} aria-hidden="true" />
             <span>{t('header.shortcutsHelp')}</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="icon-btn is-primary"
+            variant="default"
+            className="min-h-[44px] px-4"
             onClick={handleShowOnboardingAgain}
             data-testid="help-show-onboarding-btn"
           >
             <RotateCcw size={16} aria-hidden="true" />
             <span>{t('onboarding.showAgainBtn')}</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className="settings-stack">
-        <section
-          className="settings-row"
-          style={{ flexDirection: 'column', alignItems: 'stretch' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <BookOpen size={18} aria-hidden="true" />
-            <h2>{t('help.quickGuideTitle')}</h2>
-          </div>
-          <ol style={{ margin: '8px 0 0 1.25rem', lineHeight: 1.7 }}>
-            <li>{t('onboarding.step1')}</li>
-            <li>{t('onboarding.step2')}</li>
-            <li>{t('onboarding.step3')}</li>
-          </ol>
-        </section>
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base font-bold">
+              <BookOpen size={18} className="text-primary" aria-hidden="true" />
+              <span>{t('help.quickGuideTitle')}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="m-0 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+              <li>{t('onboarding.step1')}</li>
+              <li>{t('onboarding.step2')}</li>
+              <li>{t('onboarding.step3')}</li>
+            </ol>
+          </CardContent>
+        </Card>
 
-        <section
-          className="settings-row"
-          style={{ flexDirection: 'column', alignItems: 'stretch' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Keyboard size={18} aria-hidden="true" />
-            <h2>{t('help.shortcutsTitle')}</h2>
-          </div>
-          <p className="page-subtitle">{t('help.shortcutsSummary')}</p>
-        </section>
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base font-bold">
+              <Keyboard size={18} className="text-primary" aria-hidden="true" />
+              <span>{t('help.shortcutsTitle')}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="page-subtitle m-0">{t('help.shortcutsSummary')}</p>
+          </CardContent>
+        </Card>
 
-        <section
-          className="settings-row"
-          style={{ flexDirection: 'column', alignItems: 'stretch' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ShieldCheck size={18} aria-hidden="true" />
-            <h2>{t('help.privacyTitle')}</h2>
-          </div>
-          <ul style={{ margin: '8px 0 0 1.25rem', lineHeight: 1.7 }}>
-            <li>{t('help.privacyPointLocal')}</li>
-            <li>{t('help.privacyPointDrive')}</li>
-            <li>{t('help.privacyPointBackup')}</li>
-          </ul>
-        </section>
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base font-bold">
+              <ShieldCheck size={18} className="text-primary" aria-hidden="true" />
+              <span>{t('help.privacyTitle')}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="m-0 list-disc space-y-1 pl-5 text-sm leading-relaxed">
+              <li>{t('help.privacyPointLocal')}</li>
+              <li>{t('help.privacyPointDrive')}</li>
+              <li>{t('help.privacyPointBackup')}</li>
+            </ul>
+          </CardContent>
+        </Card>
 
-        <section
-          className="settings-row"
-          style={{ flexDirection: 'column', alignItems: 'stretch' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ShieldAlert size={18} aria-hidden="true" />
-            <h2>{t('help.termsTitle')}</h2>
-          </div>
-          <p className="page-subtitle">{t('app.disclaimerBody')}</p>
-          <p className="muted-text" style={{ marginTop: 6 }}>
-            {t('help.termsWarranty')}
-          </p>
-        </section>
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base font-bold">
+              <ShieldAlert
+                size={18}
+                className="text-amber-600 dark:text-amber-400"
+                aria-hidden="true"
+              />
+              <span>{t('help.termsTitle')}</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="page-subtitle m-0">{t('app.disclaimerBody')}</p>
+            <p className="muted-text mt-1.5">{t('help.termsWarranty')}</p>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

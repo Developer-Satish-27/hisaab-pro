@@ -5,6 +5,8 @@ import { FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { buildTrialBalance } from '../../accounting/reports/trialBalance';
 import { seedDemoVouchers50k } from '../../data/repositories/demoSeeder';
 import { useCompany } from '../company/useCompany';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 export function UtilitiesPage() {
   const { t } = useTranslation();
@@ -57,55 +59,64 @@ export function UtilitiesPage() {
       </div>
 
       <div className="settings-stack">
-        <section className="settings-row">
-          <div className="settings-row-info">
-            <h2>{t('importExport.title')}</h2>
-            <p>{t('importExport.subtitle')}</p>
-          </div>
-          <button
-            type="button"
-            className="icon-btn is-primary"
-            onClick={() => void navigate('/utilities/import-export')}
-            data-testid="utilities-open-import-btn"
-          >
-            <FileSpreadsheet size={16} aria-hidden="true" />
-            <span>{t('importExport.openWizardBtn')}</span>
-          </button>
-        </section>
+        <Card className="border-border py-0">
+          <CardContent className="settings-row border-0 p-4">
+            <div className="settings-row-info">
+              <h2>{t('importExport.title')}</h2>
+              <p>{t('importExport.subtitle')}</p>
+            </div>
+            <Button
+              type="button"
+              variant="default"
+              className="min-h-[44px] px-4"
+              onClick={() => void navigate('/utilities/import-export')}
+              data-testid="utilities-open-import-btn"
+            >
+              <FileSpreadsheet size={16} aria-hidden="true" />
+              <span>{t('importExport.openWizardBtn')}</span>
+            </Button>
+          </CardContent>
+        </Card>
 
-        <section className="settings-row">
-          <div className="settings-row-info">
-            <h2>{t('security.backup.pageTitle')}</h2>
-            <p>{t('security.backup.pageSubtitle')}</p>
-          </div>
-          <button
-            type="button"
-            className="icon-btn is-primary"
-            onClick={() => void navigate('/utilities/backup')}
-            data-testid="utilities-open-backup-btn"
-          >
-            <ShieldCheck size={16} aria-hidden="true" />
-            <span>{t('security.backup.openBackupBtn')}</span>
-          </button>
-        </section>
+        <Card className="border-border py-0">
+          <CardContent className="settings-row border-0 p-4">
+            <div className="settings-row-info">
+              <h2>{t('security.backup.pageTitle')}</h2>
+              <p>{t('security.backup.pageSubtitle')}</p>
+            </div>
+            <Button
+              type="button"
+              variant="default"
+              className="min-h-[44px] px-4"
+              onClick={() => void navigate('/utilities/backup')}
+              data-testid="utilities-open-backup-btn"
+            >
+              <ShieldCheck size={16} aria-hidden="true" />
+              <span>{t('security.backup.openBackupBtn')}</span>
+            </Button>
+          </CardContent>
+        </Card>
 
         {import.meta.env.DEV && activeCompany ? (
-          <div className="settings-row">
-            <div className="settings-row-info">
-              <h2>{t('routes.utilities.devSeedTitle')}</h2>
-              <p>{t('routes.utilities.devSeedDesc')}</p>
-              {running && <p>{t('routes.utilities.devSeedRunning', { count: progressCount })}</p>}
-              {resultMsg && <p>{resultMsg}</p>}
-            </div>
-            <button
-              type="button"
-              className="icon-btn is-primary"
-              disabled={running}
-              onClick={() => void handleSeed50k()}
-            >
-              {t('routes.utilities.devSeedBtn')}
-            </button>
-          </div>
+          <Card className="border-border py-0">
+            <CardContent className="settings-row border-0 p-4">
+              <div className="settings-row-info">
+                <h2>{t('routes.utilities.devSeedTitle')}</h2>
+                <p>{t('routes.utilities.devSeedDesc')}</p>
+                {running && <p>{t('routes.utilities.devSeedRunning', { count: progressCount })}</p>}
+                {resultMsg && <p>{resultMsg}</p>}
+              </div>
+              <Button
+                type="button"
+                variant="default"
+                className="min-h-[44px] px-4"
+                disabled={running}
+                onClick={() => void handleSeed50k()}
+              >
+                {t('routes.utilities.devSeedBtn')}
+              </Button>
+            </CardContent>
+          </Card>
         ) : (
           <div className="placeholder-banner">{t('routes.utilities.prodNotice')}</div>
         )}
