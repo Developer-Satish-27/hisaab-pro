@@ -1135,4 +1135,53 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     await page.getByTestId('mode-select-simple-btn').click();
     await expect(page.getByTestId('simple-mode-shell')).toBeVisible();
   });
+
+  test('runs full Aasaan Mode shopkeeper workflow at 360px width without jargon', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto('/');
+    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+    await page.getByTestId('mode-select-simple-btn').click();
+
+    await expect(page.getByTestId('simple-home-view')).toBeVisible();
+    // Defaults to simple Hindi with zero accounting jargon
+    await expect(page.getByTestId('simple-mode-shell')).toContainText('आज की बिक्री');
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+
+    // Dismiss guided tour cleanly
+    await page.getByTestId('simple-tour-skip').click();
+    await expect(page.getByTestId('simple-guided-tour')).toBeHidden();
+
+    // Add a Good in Maal ya Seva
+    await page.getByTestId('simple-btn-items').click();
+    await page.getByTestId('simple-item-name').fill('Sugar Pack');
+    await page.getByTestId('simple-item-rate').fill('50');
+    await page.getByTestId('simple-item-opening').fill('10');
+    await page.getByTestId('simple-item-submit').click();
+    await expect(page.getByTestId('simple-items-view')).toContainText('Sugar Pack');
+
+    // Also test Service toggle hides qty field
+    await page.getByTestId('simple-item-type-service').click();
+    await expect(page.getByTestId('simple-item-opening')).toBeHidden();
+    await page.getByRole('button', { name: /होम पर वापस|Back to Home/ }).click();
+
+    // Record a Sale (Bikri)
+    await page.getByTestId('simple-btn-sale').click();
+    await page.getByTestId('simple-trade-amount').fill('250');
+    await page.getByTestId('simple-trade-submit').click();
+    await expect(page.getByTestId('metric-today-sales')).toContainText('250.00');
+
+    // Toggle Demo data on & off
+    await page.getByTestId('simple-demo-toggle').click();
+    await expect(page.getByTestId('metric-receivable')).not.toHaveText('₹ 0.00');
+    await page.getByTestId('simple-demo-toggle').click();
+    await expect(page.getByTestId('metric-receivable')).toHaveText('₹ 0.00');
+    await expect(page.getByTestId('metric-today-sales')).toContainText('250.00');
+  });
 });

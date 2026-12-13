@@ -40,7 +40,6 @@ export default defineConfig({
             return 'vendor-i18n';
           }
           if (normalized.includes('/node_modules/@noble/ed25519/')) return 'vendor-crypto';
-          if (normalized.includes('/node_modules/lucide-react/')) return 'vendor-icons';
           if (
             normalized.includes('/node_modules/@base-ui/') ||
             normalized.includes('/node_modules/class-variance-authority/') ||
