@@ -18,6 +18,7 @@ import {
   Wallet,
   Warehouse,
 } from 'lucide-react';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function ReportsPage() {
   const { t } = useTranslation();
@@ -194,20 +195,21 @@ export function ReportsPage() {
             <button
               key={card.id}
               type="button"
-              className="quick-tile"
+              className="group text-left"
               onClick={() => void navigate(card.path)}
               data-testid={card.testId}
             >
-              <span>
-                <Icon
-                  size={18}
-                  aria-hidden="true"
-                  style={{ marginRight: 8, verticalAlign: 'middle' }}
-                />
-                <strong>{t(card.titleKey)}</strong>
-                <br />
-                <small className="ledger-alias">{t(card.descKey)}</small>
-              </span>
+              <Card className="h-full border-border bg-card py-3 transition-colors group-hover:border-primary group-hover:bg-secondary/60">
+                <CardHeader className="px-4 py-0">
+                  <CardTitle className="flex items-center gap-2 text-sm font-bold text-foreground">
+                    <Icon size={17} className="shrink-0 text-primary" aria-hidden="true" />
+                    <span className="truncate">{t(card.titleKey)}</span>
+                  </CardTitle>
+                  <CardDescription className="text-xs leading-relaxed">
+                    {t(card.descKey)}
+                  </CardDescription>
+                </CardHeader>
+              </Card>
             </button>
           );
         })}

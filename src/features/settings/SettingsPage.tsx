@@ -33,6 +33,7 @@ import { useTheme } from '../../ui/theme/useTheme';
 import { useCompany } from '../company/useCompany';
 import { AppLockSettingsCard } from './AppLockSettingsCard';
 import { YearEndSection } from './YearEndSection';
+import { Button } from '@/components/ui/button';
 
 const FONT_SIZES: readonly { value: AppFontSize; labelKey: string }[] = [
   { value: 'small', labelKey: 'routes.settings.fontSmall' },
@@ -216,22 +217,24 @@ export function SettingsPage() {
             aria-label={t('routes.settings.languageSection')}
             data-testid="settings-lang-switcher"
           >
-            <button
+            <Button
               type="button"
-              className={`segment-btn${currentLang === 'en' ? ' is-active' : ''}`}
+              variant={currentLang === 'en' ? 'default' : 'outline'}
+              className="min-h-[44px] px-3.5"
               aria-pressed={currentLang === 'en'}
               onClick={() => void changeAppLanguage('en')}
             >
               English
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={`segment-btn${currentLang === 'hi' ? ' is-active' : ''}`}
+              variant={currentLang === 'hi' ? 'default' : 'outline'}
+              className="min-h-[44px] px-3.5"
               aria-pressed={currentLang === 'hi'}
               onClick={() => void changeAppLanguage('hi')}
             >
               हिन्दी
-            </button>
+            </Button>
           </div>
         </section>
 
@@ -245,26 +248,28 @@ export function SettingsPage() {
             aria-label={t('routes.settings.themeSection')}
             data-testid="settings-theme-switcher"
           >
-            <button
+            <Button
               type="button"
-              className={`segment-btn${theme === 'light' ? ' is-active' : ''}`}
+              variant={theme === 'light' ? 'default' : 'outline'}
+              className="min-h-[44px] px-3.5"
               aria-pressed={theme === 'light'}
               onClick={() => {
                 setTheme('light');
               }}
             >
               {t('routes.settings.themeLight')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={`segment-btn${theme === 'dark' ? ' is-active' : ''}`}
+              variant={theme === 'dark' ? 'default' : 'outline'}
+              className="min-h-[44px] px-3.5"
               aria-pressed={theme === 'dark'}
               onClick={() => {
                 setTheme('dark');
               }}
             >
               {t('routes.settings.themeDark')}
-            </button>
+            </Button>
           </div>
         </section>
 
@@ -279,17 +284,18 @@ export function SettingsPage() {
             data-testid="settings-fontsize-switcher"
           >
             {FONT_SIZES.map((item) => (
-              <button
+              <Button
                 key={item.value}
                 type="button"
-                className={`segment-btn${fontSize === item.value ? ' is-active' : ''}`}
+                variant={fontSize === item.value ? 'default' : 'outline'}
+                className="min-h-[44px] px-3.5"
                 aria-pressed={fontSize === item.value}
                 onClick={() => {
                   setFontSize(item.value);
                 }}
               >
                 {t(item.labelKey)}
-              </button>
+              </Button>
             ))}
           </div>
         </section>
@@ -312,21 +318,23 @@ export function SettingsPage() {
                 className="filter-select"
                 data-testid="settings-lock-date-input"
               />
-              <button
+              <Button
                 type="button"
-                className="icon-btn is-primary"
+                variant="default"
+                className="min-h-[44px] px-4"
                 onClick={() => void handleSaveLockDate(lockDateInput || null)}
                 data-testid="settings-lock-date-save"
               >
                 {t('routes.settings.saveLockDate')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="icon-btn"
+                variant="outline"
+                className="min-h-[44px] px-3"
                 onClick={() => void handleSaveLockDate(null)}
               >
                 {t('routes.settings.clearLockDate')}
-              </button>
+              </Button>
             </div>
           ) : (
             <span className="ledger-alias">{t('routes.settings.lockDateNeedCompany')}</span>
@@ -352,14 +360,15 @@ export function SettingsPage() {
                 className="filter-select"
                 data-testid="settings-ageing-input"
               />
-              <button
+              <Button
                 type="button"
-                className="icon-btn is-primary"
+                variant="default"
+                className="min-h-[44px] px-4"
                 onClick={() => void handleSaveAgeingBuckets()}
                 data-testid="settings-ageing-save"
               >
                 {t('routes.settings.saveAgeing')}
-              </button>
+              </Button>
             </div>
           ) : (
             <span className="ledger-alias">{t('routes.settings.lockDateNeedCompany')}</span>
@@ -373,7 +382,7 @@ export function SettingsPage() {
             {inventoryNotice && <p data-testid="settings-inventory-notice">{inventoryNotice}</p>}
           </div>
           {activeCompany ? (
-            <div className="form-stack" style={{ minWidth: 260 }}>
+            <div className="form-stack w-full md:w-auto md:min-w-[260px]">
               <label className="checkbox-label">
                 <input
                   type="checkbox"
@@ -433,7 +442,7 @@ export function SettingsPage() {
             {taxNotice && <p data-testid="settings-tax-notice">{taxNotice}</p>}
           </div>
           {activeCompany ? (
-            <div className="form-stack" style={{ minWidth: 300 }}>
+            <div className="form-stack w-full md:w-auto md:min-w-[300px]">
               <div className="checkbox-row">
                 <label className="checkbox-label">
                   <input
@@ -546,22 +555,24 @@ export function SettingsPage() {
                 </label>
               </div>
               <div className="toolbar-actions">
-                <button
+                <Button
                   type="button"
-                  className="icon-btn is-primary"
+                  variant="default"
+                  className="min-h-[44px] px-4"
                   onClick={() => void handleSaveGstProfileAndTaxSettings()}
                   data-testid="settings-save-gst-btn"
                 >
                   {t('tax.saveGstSettingsBtn')}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="icon-btn"
+                  variant="outline"
+                  className="min-h-[44px] px-3"
                   onClick={() => void handleAutoCreateTaxLedgers()}
                   data-testid="settings-autocreate-tax-ledgers-btn"
                 >
                   {t('tax.autoCreateTaxLedgersBtn')}
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -579,14 +590,15 @@ export function SettingsPage() {
               {t('license.pageSubtitle')}
             </p>
           </div>
-          <button
+          <Button
             type="button"
-            className="icon-btn is-primary"
+            variant="default"
+            className="min-h-[44px] px-4"
             onClick={() => void navigate('/upgrade')}
             data-testid="settings-open-upgrade-btn"
           >
             {t('license.openUpgradeBtn')}
-          </button>
+          </Button>
         </section>
 
         <YearEndSection />
@@ -596,15 +608,16 @@ export function SettingsPage() {
             <h2>{t('routes.settings.shortcutsSection')}</h2>
             <p>{t('routes.settings.shortcutsHelpText')}</p>
           </div>
-          <button
+          <Button
             type="button"
-            className="icon-btn is-primary"
+            variant="default"
+            className="min-h-[44px] px-4"
             onClick={() => {
               setHelpOpen(true);
             }}
           >
             {t('routes.settings.openShortcutsOverlay')}
-          </button>
+          </Button>
         </section>
       </div>
     </div>

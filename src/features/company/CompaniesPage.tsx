@@ -6,6 +6,9 @@ import type { CompanyRecord } from '../../accounting/types';
 import { formatDisplayDate } from '../../core/dates';
 import { useDomainErrorMessage } from '../../ui/hooks/useDomainErrorMessage';
 import { useCompany } from './useCompany';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 function triggerJsonDownload(filename: string, content: string): void {
   const blob = new Blob([content], { type: 'application/json' });
@@ -81,34 +84,37 @@ export function CompaniesPage() {
           <p className="page-subtitle">{t('routes.companies.subtitle')}</p>
         </div>
         <div className="toolbar-actions">
-          <button
+          <Button
             type="button"
-            className="icon-btn"
+            variant="outline"
+            className="min-h-[44px] px-3"
             onClick={() => void navigate('/utilities/backup')}
             data-testid="companies-open-backup-btn"
           >
             <ShieldCheck size={18} aria-hidden="true" />
             <span>{t('security.backup.openBackupBtn')}</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="icon-btn"
+            variant="outline"
+            className="min-h-[44px] px-3"
             disabled={seedingDemo}
             onClick={() => void handleTryDemoCompany()}
             data-testid="companies-try-demo-btn"
           >
             <Sparkles size={18} aria-hidden="true" />
             <span>{t('onboarding.tryDemoBtn')}</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="icon-btn is-primary"
+            variant="default"
+            className="min-h-[44px] px-4"
             onClick={openWizard}
             data-testid="create-company-btn"
           >
             <Plus size={18} aria-hidden="true" />
             <span>{t('routes.companies.createBtn')}</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -125,66 +131,71 @@ export function CompaniesPage() {
           {companies.map((company) => {
             const isActive = activeCompany?.id === company.id;
             return (
-              <article
+              <Card
                 key={company.id}
-                className={`company-card${isActive ? ' is-active' : ''}`}
+                className={`border py-0 transition-colors${isActive ? ' border-primary bg-secondary/60' : ' border-border bg-card'}`}
                 data-testid={`company-card-${company.id}`}
               >
-                <div className="company-card-main">
-                  <div className="company-card-title-row">
-                    <Building2 size={18} aria-hidden="true" />
-                    <h2 className="company-card-title">{company.name}</h2>
-                    {isActive && (
-                      <span className="status-chip is-accent">
-                        {t('routes.companies.activeBadge')}
-                      </span>
-                    )}
+                <CardContent className="company-card border-0 bg-transparent p-3.5 sm:p-4">
+                  <div className="company-card-main min-w-0">
+                    <div className="company-card-title-row flex-wrap">
+                      <Building2 size={18} className="shrink-0 text-primary" aria-hidden="true" />
+                      <h2 className="company-card-title">{company.name}</h2>
+                      {isActive && (
+                        <Badge variant="default" className="text-xs">
+                          {t('routes.companies.activeBadge')}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="company-card-meta">
+                      {company.state}
+                      {company.gstin ? ` • GSTIN: ${company.gstin}` : ''} •{' '}
+                      {t('routes.companies.fyLabel', {
+                        date: formatDisplayDate(company.fyStartIso),
+                      })}{' '}
+                      •{' '}
+                      {t('routes.companies.booksLabel', {
+                        date: formatDisplayDate(company.booksBeginIso),
+                      })}
+                    </p>
                   </div>
-                  <p className="company-card-meta">
-                    {company.state}
-                    {company.gstin ? ` • GSTIN: ${company.gstin}` : ''} •{' '}
-                    {t('routes.companies.fyLabel', {
-                      date: formatDisplayDate(company.fyStartIso),
-                    })}{' '}
-                    •{' '}
-                    {t('routes.companies.booksLabel', {
-                      date: formatDisplayDate(company.booksBeginIso),
-                    })}
-                  </p>
-                </div>
 
-                <div className="company-card-actions">
-                  {!isActive && (
-                    <button
+                  <div className="company-card-actions">
+                    {!isActive && (
+                      <Button
+                        type="button"
+                        variant="default"
+                        className="min-h-[44px] px-3"
+                        onClick={() => {
+                          void switchCompany(company.id).then(() => navigate('/masters'));
+                        }}
+                      >
+                        {t('routes.companies.switchBtn')}
+                      </Button>
+                    )}
+                    <Button
                       type="button"
-                      className="icon-btn is-primary"
-                      onClick={() => {
-                        void switchCompany(company.id).then(() => navigate('/masters'));
-                      }}
+                      variant="outline"
+                      className="min-h-[44px] px-3"
+                      onClick={() => void handleBackupDownload(company)}
                     >
-                      {t('routes.companies.switchBtn')}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => void handleBackupDownload(company)}
-                  >
-                    <Download size={16} aria-hidden="true" />
-                    <span>{t('routes.companies.backupBtn')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn is-danger"
-                    onClick={() => {
-                      setDeleteTarget(company);
-                    }}
-                    aria-label={`${t('routes.companies.deleteBtn')} ${company.name}`}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              </article>
+                      <Download size={16} aria-hidden="true" />
+                      <span>{t('routes.companies.backupBtn')}</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="min-h-[44px] min-w-[44px] px-3"
+                      onClick={() => {
+                        setDeleteTarget(company);
+                      }}
+                      aria-label={`${t('routes.companies.deleteBtn')} ${company.name}`}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             );
           })}
         </div>
@@ -211,31 +222,34 @@ export function CompaniesPage() {
               {t('routes.companies.deleteConfirmBody', { dbName: deleteTarget.dbName })}
             </p>
             <div className="modal-actions" style={{ marginTop: 18 }}>
-              <button
+              <Button
                 type="button"
-                className="icon-btn"
+                variant="outline"
+                className="min-h-[44px] px-3"
                 onClick={() => void handleBackupDownload(deleteTarget)}
               >
                 <Download size={16} aria-hidden="true" />
                 <span>{t('routes.companies.backupBtn')}</span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="icon-btn"
+                variant="outline"
+                className="min-h-[44px] px-3"
                 onClick={() => {
                   setDeleteTarget(null);
                 }}
               >
                 {t('routes.companies.cancelAction')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="icon-btn is-danger"
+                variant="destructive"
+                className="min-h-[44px] px-4"
                 onClick={() => void handleConfirmDelete()}
                 data-testid="confirm-delete-company-btn"
               >
                 {t('routes.companies.deleteConfirmAction')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

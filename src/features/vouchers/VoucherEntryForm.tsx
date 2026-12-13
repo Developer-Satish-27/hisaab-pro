@@ -10,6 +10,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Calculator, History, Plus, Printer, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { computeAllLedgerBalances, isBankGroup } from '../../accounting/balances';
 import { DEFAULT_GROUP_IDS } from '../../accounting/defaultGroups';
 import { DEFAULT_LEDGER_IDS } from '../../accounting/defaultLedgers';
@@ -1230,30 +1232,34 @@ export function VoucherEntryForm({
 
         <div className="toolbar-actions">
           {isCancelled && (
-            <span className="status-chip is-gold">{t('vouchers.cancelledBadge')}</span>
+            <Badge variant="secondary" className="status-chip is-gold">
+              {t('vouchers.cancelledBadge')}
+            </Badge>
           )}
           {editingVoucher && (
             <>
               {INVOICE_TYPES.has(activeTypeCode) && (
-                <button
+                <Button
                   type="button"
-                  className="icon-btn"
+                  variant="outline"
+                  className="min-h-[44px] px-3"
                   onClick={() => void navigate(`/vouchers/print/${editingVoucher.id}`)}
                   data-testid="voucher-print-invoice-btn"
                 >
                   <Printer size={16} aria-hidden="true" />
                   <span>{t('invoicePrint.printInvoiceBtn')}</span>
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
-                className="icon-btn"
+                variant="outline"
+                className="min-h-[44px] px-3"
                 onClick={() => void openAuditHistory()}
                 data-testid="voucher-audit-btn"
               >
                 <History size={16} aria-hidden="true" />
                 <span>{t('vouchers.viewAuditBtn')}</span>
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -1308,15 +1314,16 @@ export function VoucherEntryForm({
             <div className="toolbar-row">
               <span>{statusMessage}</span>
               {lastSavedVoucherId && INVOICE_TYPES.has(activeTypeCode) && (
-                <button
+                <Button
                   type="button"
-                  className="icon-btn"
+                  variant="outline"
+                  className="min-h-[44px] px-3"
                   onClick={() => void navigate(`/vouchers/print/${lastSavedVoucherId}`)}
                   data-testid="voucher-saved-print-btn"
                 >
                   <Printer size={15} aria-hidden="true" />
                   <span>{t('invoicePrint.printInvoiceBtn')}</span>
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -1448,15 +1455,16 @@ export function VoucherEntryForm({
               <div className="toolbar-row" style={{ marginBottom: 8 }}>
                 <h2 className="section-title">{t('vouchers.entriesHeading')}</h2>
                 {!isCancelled && !showItemInvoiceMode && (
-                  <button
+                  <Button
                     type="button"
-                    className="icon-btn"
+                    variant="outline"
+                    className="min-h-[44px] px-3"
                     onClick={addEntryRow}
                     data-testid="voucher-add-row-btn"
                   >
                     <Plus size={16} aria-hidden="true" />
                     <span>{t('vouchers.addRow')}</span>
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -2029,34 +2037,37 @@ export function VoucherEntryForm({
             )}
             {editingVoucher && !isCancelled && (
               <>
-                <button
+                <Button
                   type="button"
-                  className="icon-btn"
+                  variant="outline"
+                  className="min-h-[44px] px-3"
                   onClick={() => void handleCancelVoucher()}
                   data-testid="voucher-cancel-btn"
                 >
                   {t('vouchers.cancelVoucherBtn')}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="icon-btn is-danger"
+                  variant="destructive"
+                  className="min-h-[44px] px-3"
                   onClick={() => void handleDeleteVoucher()}
                   data-testid="voucher-delete-btn"
                 >
                   {t('vouchers.deleteVoucherBtn')}
-                </button>
+                </Button>
               </>
             )}
             {!isCancelled && (
-              <button
+              <Button
                 type="submit"
-                className="icon-btn is-primary"
+                variant="default"
+                className="min-h-[44px] px-4"
                 disabled={saving || !validation.valid}
                 data-voucher-focus="true"
                 data-testid="voucher-save-btn"
               >
                 {t('vouchers.saveBtn')}
-              </button>
+              </Button>
             )}
           </div>
         </section>

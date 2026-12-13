@@ -21,7 +21,7 @@ export function MobileBottomNav({ onNewVoucher }: MobileBottomNavProps) {
     <>
       <button
         type="button"
-        className="mobile-fab"
+        className="mobile-fab transition-transform active:scale-95"
         onClick={onNewVoucher}
         aria-label={t('nav.newVoucher')}
         data-testid="mobile-new-voucher-fab"
@@ -30,7 +30,7 @@ export function MobileBottomNav({ onNewVoucher }: MobileBottomNavProps) {
       </button>
 
       <nav
-        className="mobile-bottom-nav"
+        className="mobile-bottom-nav backdrop-blur-md"
         aria-label={t('nav.mobileNav')}
         data-testid="mobile-bottom-nav"
       >

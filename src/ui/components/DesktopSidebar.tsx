@@ -13,6 +13,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { GATEWAY_NAV_ITEMS } from '../navigation/routes';
+import { Badge } from '@/components/ui/badge';
 
 const ICON_MAP: Record<string, typeof Home> = {
   gateway: Home,
@@ -65,7 +66,15 @@ export function DesktopSidebar() {
   return (
     <aside className="gateway-sidebar" aria-label={t('nav.mainMenu')}>
       <div className="sidebar-brand">
-        <p className="sidebar-brand-title">{t('app.name')}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="sidebar-brand-title">{t('app.name')}</p>
+          <Badge
+            variant="outline"
+            className="border-emerald-400/35 bg-emerald-950/50 px-2 py-0.5 text-[0.65rem] text-emerald-100"
+          >
+            PWA
+          </Badge>
+        </div>
         <p className="sidebar-brand-sub">{t('app.tagline')}</p>
       </div>
 

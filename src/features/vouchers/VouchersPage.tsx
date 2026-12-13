@@ -42,6 +42,8 @@ import {
 import { VOUCHER_ROUTES } from '../../ui/navigation/routes';
 import { useCompany } from '../company/useCompany';
 import { VoucherEntryForm } from './VoucherEntryForm';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 const SLUG_TO_CODE: Record<string, VoucherTypeCode> = {
   contra: 'CONTRA',
@@ -191,8 +193,10 @@ export function VouchersPage() {
               className="quick-tile"
               onClick={() => void navigate(v.path)}
             >
-              <span>{t(v.labelKey)}</span>
-              <kbd className="kbd-badge">{v.defaultKey}</kbd>
+              <span className="truncate">{t(v.labelKey)}</span>
+              <Badge variant="outline" className="kbd-badge shrink-0">
+                {v.defaultKey}
+              </Badge>
             </button>
           ))}
         </div>
@@ -205,12 +209,12 @@ export function VouchersPage() {
 
   if (!companyLoading && !activeCompany) {
     return (
-      <div className="page-card">
+      <div className="page-card space-y-4">
         <h1 className="page-title">{fallbackTitle}</h1>
         <p className="page-subtitle">{t('vouchers.needCompany')}</p>
-        <button type="button" className="icon-btn is-primary" onClick={openWizard}>
+        <Button type="button" variant="default" className="min-h-[44px] px-4" onClick={openWizard}>
           {t('routes.companies.createBtn')}
-        </button>
+        </Button>
       </div>
     );
   }

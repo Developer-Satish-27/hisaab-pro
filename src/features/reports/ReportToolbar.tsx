@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import type { FinancialYearRecord } from '../../accounting/types';
 import { formatDisplayDate, todayIso, type IsoDate } from '../../core/dates';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 interface ReportToolbarProps {
   companyName: string;
@@ -123,25 +125,27 @@ export function ReportToolbar({
 
         <div className="toolbar-actions" style={{ marginLeft: 'auto' }}>
           {computeMs !== undefined && (
-            <span className="status-chip">
+            <Badge variant="secondary" className="status-chip">
               {t('financialReports.computeTime', { ms: computeMs })}
-            </span>
+            </Badge>
           )}
           {onExportExcel && (
-            <button
+            <Button
               type="button"
-              className="icon-btn"
+              variant="outline"
+              className="min-h-[44px] px-3"
               disabled={exporting}
               onClick={() => void handleExport()}
               data-testid="report-export-excel-btn"
             >
               <FileSpreadsheet size={16} aria-hidden="true" />
               <span>{t('financialReports.exportExcel')}</span>
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
-            className="icon-btn"
+            variant="outline"
+            className="min-h-[44px] px-3"
             onClick={() => {
               window.print();
             }}
@@ -149,7 +153,7 @@ export function ReportToolbar({
           >
             <Printer size={16} aria-hidden="true" />
             <span>{t('financialReports.printPdf')}</span>
-          </button>
+          </Button>
         </div>
       </div>
     </>
