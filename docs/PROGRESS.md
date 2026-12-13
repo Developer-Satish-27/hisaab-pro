@@ -203,3 +203,15 @@ Status: **Completed**
 - **Engines & Entitlements:** Pure TS engines under `src/accounting/` (`vouchers.ts`, `balances.ts`, `bills.ts`, `brs.ts`, `stock/`, `gst/`, `tds/`, `reports/`) enforce integer-paise double-entry (`ΣDr = ΣCr`); `FREE_LEDGER_LIMIT = 100` (`src/license/limits.ts`) counts only non-system ledgers.
 - **i18n & Export/PDF:** `i18next` + `react-i18next` (`en.json` + `hi.json`, `1047` keys); Excel via lazy `exceljs` + `xlsx`; PDF printing currently uses `print.css` + `@fontsource/noto-sans-devanagari` (no `pdfjs-dist` or `pdf-lib` yet).
 - **Safety:** Created branch `simple-mode`, added `isSimpleModeEnabled()` flag (`src/core/featureFlags.ts`), and planned isolated `profileMode: 'simple'` Dexie workspace so existing Company Mode data/routes remain untouched.
+
+---
+
+## Simple Mode Upgrade — Phase 1: Mode Chooser & Isolated Workspace
+
+Status: **Completed**
+
+### Done
+
+- Added persistent mode preference (`getStoredAppMode`, `setStoredAppMode`, `hasExplicitStoredLanguage`) in `src/data/preferences.ts` and `profileMode?: 'company' | 'simple'` on `CompanyRecord`.
+- Added `getOrCreateSimpleWorkspace()` in `src/data/repositories/companyRepository.ts` and excluded `simple` workspaces from Company Mode `listCompanies()` / `getActiveCompany()` / `deleteCompany()`.
+- Created `AppModeProvider` (`src/features/mode/AppModeContext.tsx`), responsive mobile-first `ModeChooserScreen.tsx` (with top HI/EN switcher, existing-company safety notice & Company pre-selection), `"Change Mode / मोड बदलें"` section in `SettingsPage.tsx`, and initial `SimpleModeShell.tsx` entry.

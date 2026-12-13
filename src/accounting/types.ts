@@ -32,6 +32,8 @@ export interface CompanyFeatures {
   readonly enableTds?: boolean;
 }
 
+export type CompanyProfileMode = 'company' | 'simple';
+
 export interface CompanyRecord {
   readonly id: string;
   readonly dbName: string;
@@ -44,6 +46,7 @@ export interface CompanyRecord {
   readonly gstin?: string;
   readonly gstRegistrationType?: GstRegistrationType;
   readonly currencySymbol: string;
+  readonly profileMode?: CompanyProfileMode;
   readonly features: CompanyFeatures;
   readonly createdAt: string;
   readonly updatedAt: string;

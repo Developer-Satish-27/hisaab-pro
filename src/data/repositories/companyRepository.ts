@@ -9,8 +9,19 @@ import {
   createDefaultHsnSacCodes,
   createDefaultTdsNatures,
 } from '../../accounting/defaultTaxMasters';
-import type { CompanyFeatures, CompanyRecord, GstRegistrationType } from '../../accounting/types';
-import { assertIsoDate, buildFinancialYearFromStartDate, compareIsoDates } from '../../core/dates';
+import type {
+  CompanyFeatures,
+  CompanyProfileMode,
+  CompanyRecord,
+  GstRegistrationType,
+} from '../../accounting/types';
+import {
+  assertIsoDate,
+  buildFinancialYearFromStartDate,
+  compareIsoDates,
+  getFinancialYearRange,
+  todayIso,
+} from '../../core/dates';
 import { DuplicateNameError, NotFoundError, ValidationError } from '../../core/errors';
 import { generateUuid } from '../../core/ids';
 import { isValidGstin, normalizeName, toNameKey } from '../../core/validation';
@@ -20,6 +31,7 @@ import type { FullCompanyBackupSnapshot } from '../../security/backupCrypto';
 import { exportFullCompanyBackup } from './backupRepository';
 
 const ACTIVE_COMPANY_KEY = 'activeCompanyId';
+const SIMPLE_WORKSPACE_COMPANY_KEY = 'simpleWorkspaceCompanyId';
 
 export interface CreateCompanyInput {
   readonly name: string;
@@ -30,6 +42,7 @@ export interface CreateCompanyInput {
   readonly gstin?: string;
   readonly gstRegistrationType?: GstRegistrationType;
   readonly currencySymbol?: string;
+  readonly profileMode?: CompanyProfileMode;
   readonly features: CompanyFeatures;
 }
 
@@ -47,10 +60,12 @@ export interface CompanyBackupSnapshot {
   readonly auditLog: unknown[];
 }
 
-export async function listCompanies(): Promise<CompanyRecord[]> {
+export async function listCompanies(options?: {
+  includeSimple?: boolean;
+}): Promise<CompanyRecord[]> {
   const db = getRegistryDb();
   const rows = await db.companies.orderBy('createdAt').toArray();
-  return rows;
+  return options?.includeSimple ? rows : rows.filter((c) => c.profileMode !== 'simple');
 }
 
 export async function getCompany(companyId: string): Promise<CompanyRecord | undefined> {
@@ -78,7 +93,7 @@ export async function getActiveCompany(): Promise<CompanyRecord | null> {
   const activeId = await getActiveCompanyId();
   if (activeId) {
     const found = await getCompany(activeId);
-    if (found) return found;
+    if (found && found.profileMode !== 'simple') return found;
   }
   const all = await listCompanies();
   const first = all[0] ?? null;
@@ -86,6 +101,48 @@ export async function getActiveCompany(): Promise<CompanyRecord | null> {
     await setActiveCompanyId(first.id);
   }
   return first;
+}
+
+/**
+ * Returns the dedicated isolated workspace (`company_<uuid>`) for Aasaan (Simple) Mode.
+ * Never mixes with Company Mode workspaces (`profileMode: 'simple'`).
+ */
+export async function getOrCreateSimpleWorkspace(): Promise<CompanyRecord> {
+  const registryDb = getRegistryDb();
+  const setting = await registryDb.settings.get(SIMPLE_WORKSPACE_COMPANY_KEY);
+  if (typeof setting?.value === 'string') {
+    const existing = await registryDb.companies.get(setting.value);
+    if (existing) {
+      return existing;
+    }
+  }
+  const existingSimple = (await listCompanies({ includeSimple: true })).find(
+    (c) => c.profileMode === 'simple'
+  );
+  if (existingSimple) {
+    await registryDb.settings.put({
+      key: SIMPLE_WORKSPACE_COMPANY_KEY,
+      value: existingSimple.id,
+    });
+    return existingSimple;
+  }
+
+  const fyRange = getFinancialYearRange(todayIso());
+  return createCompany({
+    name: 'Mera Hisaab (Aasaan Mode)',
+    state: 'Maharashtra',
+    fyStartIso: fyRange.startIso,
+    booksBeginIso: fyRange.startIso,
+    currencySymbol: '₹',
+    profileMode: 'simple',
+    features: {
+      enableGst: false,
+      enableInventory: true,
+      enableBillWise: false,
+      enableGodowns: false,
+      enableTds: false,
+    },
+  });
 }
 
 export async function createCompany(input: CreateCompanyInput): Promise<CompanyRecord> {
@@ -139,6 +196,7 @@ export async function createCompany(input: CreateCompanyInput): Promise<CompanyR
     gstin: gstin && gstin.length > 0 ? gstin : undefined,
     gstRegistrationType: regType,
     currencySymbol: input.currencySymbol?.trim() || '₹',
+    profileMode: input.profileMode ?? 'company',
     features: input.features,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -195,7 +253,11 @@ export async function createCompany(input: CreateCompanyInput): Promise<CompanyR
 
     await registryDb.transaction('rw', [registryDb.companies, registryDb.settings], async () => {
       await registryDb.companies.put(company);
-      await registryDb.settings.put({ key: ACTIVE_COMPANY_KEY, value: company.id });
+      if (company.profileMode === 'simple') {
+        await registryDb.settings.put({ key: SIMPLE_WORKSPACE_COMPANY_KEY, value: company.id });
+      } else {
+        await registryDb.settings.put({ key: ACTIVE_COMPANY_KEY, value: company.id });
+      }
     });
   } catch (err) {
     await deleteCompanyDb(dbName);
@@ -318,12 +380,18 @@ export async function deleteCompany(companyId: string): Promise<void> {
     await registryDb.companies.delete(companyId);
     const activeRow = await registryDb.settings.get(ACTIVE_COMPANY_KEY);
     if (activeRow?.value === companyId) {
-      const remaining = await registryDb.companies.orderBy('createdAt').first();
+      const remaining = (await registryDb.companies.orderBy('createdAt').toArray()).find(
+        (c) => c.profileMode !== 'simple'
+      );
       if (remaining) {
         await registryDb.settings.put({ key: ACTIVE_COMPANY_KEY, value: remaining.id });
       } else {
         await registryDb.settings.delete(ACTIVE_COMPANY_KEY);
       }
+    }
+    const simpleRow = await registryDb.settings.get(SIMPLE_WORKSPACE_COMPANY_KEY);
+    if (simpleRow?.value === companyId) {
+      await registryDb.settings.delete(SIMPLE_WORKSPACE_COMPANY_KEY);
     }
   });
 }

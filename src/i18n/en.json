@@ -1219,5 +1219,31 @@
       "invalidSignature": "Invalid or tampered cryptographic signature — license rejected.",
       "invalidPayload": "License payload is malformed or incomplete."
     }
+  },
+  "modeChooser": {
+    "title": "What will you use HisaabPro for?",
+    "subtitle": "Pick the workspace that fits your needs. Both modes keep their data completely separate on this device.",
+    "existingDataNotice": "Existing company records were found on this device — Company Mode is pre-selected and your data is 100% safe.",
+    "companyTag": "Full Tally-style",
+    "companyRecommendedBadge": "Existing Data (Selected)",
+    "companyTitle": "For Company / Business",
+    "companyDesc": "GST, ledger, voucher, reports — full double-entry accounting.",
+    "companyHint": "Best for accountants, CAs, GST billing, Trial Balance, Balance Sheet & Tally-style workflows.",
+    "companyCta": "Open Company Accounting",
+    "simpleTag": "No Jargon",
+    "simpleTitle": "For Personal / Shop / Service",
+    "simpleDesc": "Sales, purchase, money received/paid, stock — without needing accounting knowledge.",
+    "simpleHint": "Best for shopkeepers, kirana stores, tutors, freelancers & daily cash/credit tracking.",
+    "simpleCta": "Open Aasaan Mode",
+    "footerNote": "You can switch modes anytime from Settings. All data stays offline on your device.",
+    "settingsTitle": "Switch App Mode",
+    "settingsDesc": "Change between Company Mode and Aasaan Mode without mixing workspaces.",
+    "changeModeBtn": "Change Mode"
+  },
+  "simple": {
+    "appTitle": "HisaabPro — Aasaan Mode",
+    "homeTitle": "Aaj ka Hisaab",
+    "homeSubtitle": "Simple daily sales, purchases, cash & bank entries — powered by verified local accounting underneath.",
+    "workspaceIsolated": "Separate Aasaan workspace on this device"
   }
 }

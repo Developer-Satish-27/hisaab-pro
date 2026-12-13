@@ -2,10 +2,12 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { setStoredAppMode } from '../../data/preferences';
 import { changeAppLanguage } from '../../i18n';
 
 describe('AppShell, i18n, Theme & Shortcuts integration', () => {
   beforeEach(async () => {
+    setStoredAppMode('company');
     window.history.pushState({}, '', '/');
     await changeAppLanguage('en');
   });

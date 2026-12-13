@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CompanyProvider } from './features/company/CompanyContext';
 import { GatewayPage } from './features/gateway/GatewayPage';
+import { AppModeProvider } from './features/mode/AppModeContext';
+import { useAppMode } from './features/mode/useAppMode';
 import { hydrateLicenseState } from './license/licenseService';
 import { AppLockProvider } from './features/security/AppLockContext';
 import { AppLockOverlay } from './features/security/AppLockOverlay';
@@ -102,6 +104,12 @@ const SettingsPage = lazy(() =>
 const HelpPage = lazy(() =>
   import('./features/help/HelpPage').then((m) => ({ default: m.HelpPage }))
 );
+const ModeChooserScreen = lazy(() =>
+  import('./features/mode/ModeChooserScreen').then((m) => ({ default: m.ModeChooserScreen }))
+);
+const SimpleModeShell = lazy(() =>
+  import('./features/simple/SimpleModeShell').then((m) => ({ default: m.SimpleModeShell }))
+);
 
 function RouteLoadingFallback() {
   const { t } = useTranslation();
@@ -165,6 +173,33 @@ export function AppRoutes() {
   );
 }
 
+function RootModeRouter() {
+  const { appMode } = useAppMode();
+
+  if (appMode === null) {
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <ModeChooserScreen />
+      </Suspense>
+    );
+  }
+
+  if (appMode === 'simple') {
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <SimpleModeShell />
+      </Suspense>
+    );
+  }
+
+  return (
+    <>
+      <AppRoutes />
+      <AppLockOverlay />
+    </>
+  );
+}
+
 export function App() {
   useEffect(() => {
     void hydrateLicenseState();
@@ -175,12 +210,13 @@ export function App() {
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <ThemeProvider>
           <CompanyProvider>
-            <AppLockProvider>
-              <ShortcutProvider>
-                <AppRoutes />
-                <AppLockOverlay />
-              </ShortcutProvider>
-            </AppLockProvider>
+            <AppModeProvider>
+              <AppLockProvider>
+                <ShortcutProvider>
+                  <RootModeRouter />
+                </ShortcutProvider>
+              </AppLockProvider>
+            </AppModeProvider>
           </CompanyProvider>
         </ThemeProvider>
       </BrowserRouter>

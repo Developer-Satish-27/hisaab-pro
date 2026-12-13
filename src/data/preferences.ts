@@ -1,12 +1,14 @@
 export type AppLanguage = 'en' | 'hi';
 export type AppTheme = 'light' | 'dark';
 export type AppFontSize = 'small' | 'medium' | 'large';
+export type AppMode = 'company' | 'simple';
 
 const STORAGE_KEYS = {
   language: 'hisaabpro.language',
   theme: 'hisaabpro.theme',
   fontSize: 'hisaabpro.fontSize',
   shortcutOverrides: 'hisaabpro.shortcutOverrides',
+  appMode: 'hisaabpro.appMode',
 } as const;
 
 function safeGetItem(key: string): string | null {
@@ -32,6 +34,28 @@ export function getStoredLanguage(): AppLanguage {
 
 export function setStoredLanguage(lang: AppLanguage): void {
   safeSetItem(STORAGE_KEYS.language, lang);
+}
+
+export function hasExplicitStoredLanguage(): boolean {
+  const raw = safeGetItem(STORAGE_KEYS.language);
+  return raw === 'en' || raw === 'hi';
+}
+
+export function getStoredAppMode(): AppMode | null {
+  const raw = safeGetItem(STORAGE_KEYS.appMode);
+  return raw === 'company' || raw === 'simple' ? raw : null;
+}
+
+export function setStoredAppMode(mode: AppMode): void {
+  safeSetItem(STORAGE_KEYS.appMode, mode);
+}
+
+export function clearStoredAppMode(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.appMode);
+  } catch {
+    // Ignore storage restriction
+  }
 }
 
 export function getStoredTheme(): AppTheme {

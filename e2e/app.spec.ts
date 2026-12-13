@@ -2,6 +2,14 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test.describe('HisaabPro Phase 0 PWA & Shell', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!window.localStorage.getItem('hisaabpro.appMode')) {
+        window.localStorage.setItem('hisaabpro.appMode', 'company');
+      }
+    });
+  });
+
   test('is installable PWA with local assets and works offline after reload', async ({
     page,
     context,
@@ -1087,5 +1095,44 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
       .getByTestId('hero-3d-wrapper')
       .or(page.getByTestId('hero-fallback-card'));
     await expect(desktopHero).toBeVisible();
+  });
+});
+
+test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
+  test('shows full-screen Mode Chooser on fresh visit, toggles EN/HI, and switches cleanly between Company & Aasaan Mode', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+
+    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+    await expect(page.getByTestId('mode-card-company')).toBeVisible();
+    await expect(page.getByTestId('mode-card-simple')).toBeVisible();
+
+    const chooserOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(chooserOverflow.scrollWidth).toBeLessThanOrEqual(chooserOverflow.innerWidth);
+
+    // Switch to Hindi and back on Mode Chooser
+    await page.getByTestId('mode-lang-hi').click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('किस काम के लिए');
+    await page.getByTestId('mode-lang-en').click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('What will you use');
+
+    // Select Company Mode -> opens original Gateway untouched
+    await page.getByTestId('mode-select-company-btn').click();
+    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+
+    // Switch mode via Settings -> "Change Mode" -> enter Aasaan Mode
+    await page.goto('/settings');
+    await page.getByTestId('settings-change-mode-btn').click();
+    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+
+    await page.getByTestId('mode-select-simple-btn').click();
+    await expect(page.getByTestId('simple-mode-shell')).toBeVisible();
   });
 });

@@ -31,6 +31,7 @@ import { useDomainErrorMessage } from '../../ui/hooks/useDomainErrorMessage';
 import { useShortcuts } from '../../ui/shortcuts';
 import { useTheme } from '../../ui/theme/useTheme';
 import { useCompany } from '../company/useCompany';
+import { useAppMode } from '../mode/useAppMode';
 import { AppLockSettingsCard } from './AppLockSettingsCard';
 import { YearEndSection } from './YearEndSection';
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,7 @@ export function SettingsPage() {
   const { theme, setTheme, fontSize, setFontSize } = useTheme();
   const { setHelpOpen } = useShortcuts();
   const { activeCompany, refreshCompanies } = useCompany();
+  const { openModeChooser, simpleModeEnabled } = useAppMode();
 
   const [lockDateInput, setLockDateInput] = useState('');
   const [lockNotice, setLockNotice] = useState<string | null>(null);
@@ -619,6 +621,24 @@ export function SettingsPage() {
             {t('routes.settings.openShortcutsOverlay')}
           </Button>
         </section>
+
+        {simpleModeEnabled && (
+          <section className="settings-row" data-testid="settings-mode-section">
+            <div className="settings-row-info">
+              <h2>{t('modeChooser.settingsTitle')}</h2>
+              <p>{t('modeChooser.settingsDesc')}</p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-[44px] px-4"
+              onClick={openModeChooser}
+              data-testid="settings-change-mode-btn"
+            >
+              {t('modeChooser.changeModeBtn')}
+            </Button>
+          </section>
+        )}
       </div>
     </div>
   );
