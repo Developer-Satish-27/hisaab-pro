@@ -10,7 +10,7 @@ const ASSETS_DIR = path.join(DIST_DIR, 'assets');
 const BUDGETS = {
   entryJsGzipMaxBytes: 245 * 1024, // <= 245 KiB gzipped initial boot JS (all vendor + app chunks)
   appMainChunkRawMaxBytes: 510 * 1024, // <= 510 KiB raw main app JS chunk
-  cssRawMaxBytes: 80 * 1024, // <= 80 KiB raw CSS
+  cssRawMaxBytes: 95 * 1024, // <= 95 KiB raw CSS (Tailwind v4 + shadcn tokens + local Noto/Kalam @font-face)
 };
 
 if (!fs.existsSync(INDEX_HTML)) {

@@ -1037,4 +1037,45 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await page.getByTestId('help-show-onboarding-btn').click();
     await expect(page.getByTestId('onboarding-guide-card')).toBeVisible();
   });
+
+  test('has zero horizontal overflow at 375px mobile across main routes and shows hero visual cleanly', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const routesToCheck = [
+      '/',
+      '/companies',
+      '/masters',
+      '/transactions',
+      '/vouchers/payment',
+      '/reports',
+      '/settings',
+    ];
+
+    await page.goto('/');
+    await expect(page.getByTestId('hero-fallback-card')).toBeVisible();
+
+    for (const route of routesToCheck) {
+      await page.goto(route);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        headerRight: document.querySelector('.app-header')?.getBoundingClientRect().right ?? 0,
+      }));
+      expect(overflow.scrollWidth, `Route ${route} overflowed horizontally`).toBeLessThanOrEqual(
+        overflow.innerWidth
+      );
+      expect(overflow.headerRight, `Header on ${route} exceeded viewport`).toBeLessThanOrEqual(
+        overflow.innerWidth + 1
+      );
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    const desktopHero = page
+      .getByTestId('hero-3d-wrapper')
+      .or(page.getByTestId('hero-fallback-card'));
+    await expect(desktopHero).toBeVisible();
+  });
 });

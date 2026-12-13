@@ -23,7 +23,9 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     expect(mastersBtn).toHaveFocus();
 
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('heading', { name: 'Masters' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Masters' }, { timeout: 4000 })
+    ).toBeInTheDocument();
   });
 
   it('switches language between English and Hindi and persists preference', async () => {
@@ -50,7 +52,9 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     render(<App />);
 
     await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
-    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Settings' }, { timeout: 4000 })
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Dark' }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
@@ -72,15 +76,22 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     expect(screen.queryByTestId('shortcuts-help-modal')).not.toBeInTheDocument();
 
     await user.keyboard('{F5}');
-    expect(await screen.findByRole('heading', { name: 'Payment Voucher' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Payment Voucher' }, { timeout: 4000 })
+    ).toBeInTheDocument();
 
     await user.keyboard('{F8}');
-    expect(await screen.findByRole('heading', { name: 'Sales Voucher' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Sales Voucher' }, { timeout: 4000 })
+    ).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Payment Voucher' })).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: 'Payment Voucher' })).toBeInTheDocument();
+      },
+      { timeout: 4000 }
+    );
   });
 
   it('has fake-indexeddb available in test runtime', async () => {

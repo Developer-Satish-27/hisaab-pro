@@ -1,5 +1,7 @@
+import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const rawBase = process.env.VITE_BASE_PATH?.trim() || '/';
@@ -7,6 +9,11 @@ const basePath = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 export default defineConfig({
   base: basePath,
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
   worker: {
     format: 'es',
   },
@@ -14,18 +21,42 @@ export default defineConfig({
     chunkSizeWarningLimit: 550,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-dexie': ['dexie'],
-          'vendor-i18n': ['i18next', 'react-i18next'],
-          'vendor-crypto': ['@noble/ed25519'],
-          'vendor-icons': ['lucide-react'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          const normalized = id.replaceAll('\\', '/');
+          if (
+            normalized.includes('/node_modules/react/') ||
+            normalized.includes('/node_modules/react-dom/') ||
+            normalized.includes('/node_modules/react-router-dom/') ||
+            normalized.includes('/node_modules/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          if (normalized.includes('/node_modules/dexie/')) return 'vendor-dexie';
+          if (
+            normalized.includes('/node_modules/i18next/') ||
+            normalized.includes('/node_modules/react-i18next/')
+          ) {
+            return 'vendor-i18n';
+          }
+          if (normalized.includes('/node_modules/@noble/ed25519/')) return 'vendor-crypto';
+          if (normalized.includes('/node_modules/lucide-react/')) return 'vendor-icons';
+          if (
+            normalized.includes('/node_modules/@base-ui/') ||
+            normalized.includes('/node_modules/class-variance-authority/') ||
+            normalized.includes('/node_modules/clsx/') ||
+            normalized.includes('/node_modules/tailwind-merge/')
+          ) {
+            return 'vendor-ui';
+          }
+          return undefined;
         },
       },
     },
   },
   plugins: [
     react(),
+    tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [

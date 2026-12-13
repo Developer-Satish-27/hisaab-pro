@@ -41,7 +41,17 @@
       "subtitle": "Offline-first accounting workspace ready for Companies, Masters, Vouchers, Inventory, GST, Reports & Backups.",
       "quickVouchers": "Quick Voucher Shortcuts",
       "sectionsTitle": "Workspace Sections",
-      "noCompanyBanner": "No company selected yet. Create your first company to unlock 28 default accounting groups, Cash, and Profit & Loss A/c."
+      "noCompanyBanner": "No company selected yet. Create your first company to unlock 28 default accounting groups, Cash, and Profit & Loss A/c.",
+      "heroKicker": "Swadeshi Bahi-Khata",
+      "heroHighlight": "100% Offline • On-Device • Double-Entry",
+      "heroCardTitle": "Digital Bahi-Khata",
+      "heroCardSubtitle": "Double-Entry • GST • Encrypted Backups",
+      "trustItem1": "28 Tally Groups",
+      "trustItem2": "AES-256 Backups",
+      "trustItem3": "GSTIN & HSN Ready",
+      "trustItem4": "FIFO & Avg Stock",
+      "trustItem5": "Keyboard-First Shortcuts",
+      "trustItem6": "Hindi + English"
     },
     "companies": {
       "title": "Companies",
