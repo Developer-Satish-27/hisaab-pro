@@ -40,6 +40,8 @@
     "i18next": "^27.2.11",
     "lucide-react": "^0.475.0",
     "motion": "^15.0.2",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-i18next": "^18.0.3",

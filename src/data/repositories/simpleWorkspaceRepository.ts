@@ -109,9 +109,11 @@ export interface SimpleWorkspaceSnapshot {
   readonly suppliers: readonly LedgerRecord[];
   readonly expenseLedgers: readonly LedgerRecord[];
   readonly bankLedgers: readonly LedgerRecord[];
+  readonly bankBalanceByLedgerId: Readonly<Record<string, Paise>>;
   readonly items: readonly SimpleCatalogItem[];
   readonly lowStockItems: readonly SimpleCatalogItem[];
   readonly cashBookEntries: readonly SimpleEntrySummary[];
+  readonly bankBookEntries: readonly SimpleEntrySummary[];
   readonly recentEntries: readonly SimpleEntrySummary[];
   readonly tourDone: boolean;
   readonly demoActive: boolean;
@@ -547,9 +549,13 @@ export async function loadSimpleWorkspaceSnapshot(
   const cashBal = balances.get(defaults.cash.id)?.closing.signedPaise ?? 0;
   const bankLedgers = ledgers.filter((l) => l.groupId === DEFAULT_GROUP_IDS.BANK_ACCOUNTS);
   let bankBalancePaise = 0;
+  const bankBalanceByLedgerId: Record<string, Paise> = {};
   for (const b of bankLedgers) {
-    bankBalancePaise = addPaise(bankBalancePaise, balances.get(b.id)?.closing.signedPaise ?? 0);
+    const bal = balances.get(b.id)?.closing.signedPaise ?? 0;
+    bankBalanceByLedgerId[b.id] = bal;
+    bankBalancePaise = addPaise(bankBalancePaise, bal);
   }
+  const bankLedgerIdSet = new Set(bankLedgers.map((b) => b.id));
 
   const customers = ledgers.filter((l) => l.groupId === DEFAULT_GROUP_IDS.SUNDRY_DEBTORS);
   const suppliers = ledgers.filter((l) => l.groupId === DEFAULT_GROUP_IDS.SUNDRY_CREDITORS);
@@ -612,6 +618,10 @@ export async function loadSimpleWorkspaceSnapshot(
     .filter((b) => b.entries.some((e) => e.ledgerId === defaults.cash.id))
     .map((b) => summarizeVoucherForSimple(b, ledgersById, groupsById));
 
+  const bankBookEntries = postedBundles
+    .filter((b) => b.entries.some((e) => bankLedgerIdSet.has(e.ledgerId)))
+    .map((b) => summarizeVoucherForSimple(b, ledgersById, groupsById));
+
   const recentEntries = postedBundles
     .slice(0, 12)
     .map((b) => summarizeVoucherForSimple(b, ledgersById, groupsById));
@@ -634,13 +644,54 @@ export async function loadSimpleWorkspaceSnapshot(
     suppliers,
     expenseLedgers,
     bankLedgers,
+    bankBalanceByLedgerId,
     items,
     lowStockItems: items.filter((i) => i.isLowStock),
     cashBookEntries,
+    bankBookEntries,
     recentEntries,
     tourDone: tourRow?.value === true,
     demoActive: Boolean(demoRaw?.active),
   };
+}
+
+export interface SimpleBankImportItem {
+  readonly dateIso: IsoDate;
+  readonly kind: 'receipt' | 'payment';
+  readonly amountPaise: Paise;
+  readonly narration: string;
+  readonly counterpartyLedgerId: string;
+}
+
+export async function importSimpleBankTransactions(
+  workspace: CompanyRecord,
+  bankLedgerId: string,
+  items: readonly SimpleBankImportItem[]
+): Promise<{ readonly importedCount: number }> {
+  if (items.length === 0) return { importedCount: 0 };
+
+  let currentWs = workspace;
+  const earliestDate = items.reduce(
+    (min, it) => (it.dateIso < min ? it.dateIso : min),
+    items[0]?.dateIso ?? todayIso()
+  );
+  currentWs = await ensureSimpleDateInWorkspace(currentWs, earliestDate);
+
+  let importedCount = 0;
+  for (const item of items) {
+    await recordSimpleMoney({
+      workspace: currentWs,
+      kind: item.kind,
+      dateIso: item.dateIso,
+      cashOrBank: 'bank',
+      bankLedgerId,
+      counterpartyLedgerId: item.counterpartyLedgerId,
+      amountPaise: item.amountPaise,
+      narration: item.narration,
+    });
+    importedCount += 1;
+  }
+  return { importedCount };
 }
 
 export async function markSimpleTourDone(dbName: string, done = true): Promise<void> {

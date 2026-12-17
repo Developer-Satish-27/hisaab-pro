@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 test.describe('HisaabPro Phase 0 PWA & Shell', () => {
   test.beforeEach(async ({ page }) => {
@@ -1183,5 +1184,77 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     await page.getByTestId('simple-demo-toggle').click();
     await expect(page.getByTestId('metric-receivable')).toHaveText('₹ 0.00');
     await expect(page.getByTestId('metric-today-sales')).toContainText('250.00');
+  });
+
+  test('uploads CSV and text PDF bank statements locally and exports Bank Book', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.getByTestId('mode-select-simple-btn').click();
+    await page.getByTestId('simple-tour-skip').click();
+
+    await page.getByTestId('simple-btn-bank').click();
+    await expect(page.getByTestId('simple-bank-view')).toBeVisible();
+
+    // 1) Upload sample CSV bank statement
+    const csvContent = [
+      'Date,Narration,Withdrawal,Deposit,Balance',
+      '05/12/2026,UPI Ramesh Kirana,,1200.00,11200.00',
+      '06/12/2026,Shop Electricity Bill,450.00,,10750.00',
+    ].join('\n');
+
+    await page.getByTestId('simple-bank-file-input').setInputFiles({
+      name: 'bank-statement.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csvContent, 'utf8'),
+    });
+
+    await expect(page.getByTestId('simple-bank-preview')).toBeVisible();
+    await expect(page.getByTestId('simple-bank-preview')).toContainText('UPI Ramesh Kirana');
+    await expect(page.getByTestId('simple-bank-preview')).toContainText('1,200.00');
+    await page.getByTestId('simple-bank-import-btn').click();
+    await expect(page.getByTestId('simple-status-banner')).toContainText('2');
+
+    // 2) Upload a generated text-based PDF bank statement & verify local pdf.js worker extraction
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const pdfPage = doc.addPage([600, 400]);
+    const drawRow = (y: number, cols: [number, string][]) => {
+      for (const [x, txt] of cols) {
+        pdfPage.drawText(txt, { x, y, size: 10, font });
+      }
+    };
+    drawRow(350, [
+      [30, 'Txn Date'],
+      [120, 'Description'],
+      [320, 'Deposit'],
+      [420, 'Withdrawal'],
+      [510, 'Balance'],
+    ]);
+    drawRow(330, [
+      [30, '08/12/2026'],
+      [120, 'NEFT Customer'],
+      [320, '2,500.00'],
+      [510, '13,250.00'],
+    ]);
+    const pdfBytes = await doc.save();
+
+    await page.getByTestId('simple-bank-file-input').setInputFiles({
+      name: 'statement.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(pdfBytes),
+    });
+
+    await expect(page.getByTestId('simple-bank-preview')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('simple-bank-preview')).toContainText('NEFT Customer');
+    await page.getByTestId('simple-bank-import-btn').click();
+    await expect(page.getByTestId('simple-status-banner')).toContainText('1');
+
+    // 3) Trigger Bank Book Excel download
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByTestId('simple-bank-export-xlsx').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toContain('.xlsx');
   });
 });

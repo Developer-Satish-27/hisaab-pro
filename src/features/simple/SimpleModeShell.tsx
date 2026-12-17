@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   ArrowDownLeft,
-  ArrowLeft,
   ArrowLeftRight,
   ArrowUpRight,
   BookOpen,
@@ -29,12 +28,17 @@ import {
 import { changeAppLanguage } from '../../i18n';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAppMode } from '../mode/useAppMode';
 import { SimpleCashBookView } from './SimpleCashBookView';
 import { SimpleItemsView } from './SimpleItemsView';
 import { SimpleMoneyForm } from './SimpleMoneyForm';
 import { SimpleTradeForm } from './SimpleTradeForm';
+
+const LazySimpleBankPage = lazy(async () => {
+  const m = await import('./SimpleBankPage');
+  return { default: m.SimpleBankPage };
+});
 
 export type SimpleSubView =
   'home' | 'sale' | 'purchase' | 'receipt' | 'payment' | 'cashbook' | 'items' | 'bank';
@@ -248,35 +252,26 @@ export function SimpleModeShell() {
             }}
           />
         ) : view === 'bank' ? (
-          <Card className="border-border shadow-sm" data-testid="simple-bank-view">
-            <CardHeader className="flex flex-row items-center gap-2 pb-3">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="min-h-[44px] min-w-[44px]"
-                onClick={() => {
-                  setView('home');
-                }}
-                aria-label={t('simple.backToHome')}
-              >
-                <ArrowLeft className="size-5" aria-hidden="true" />
-              </Button>
-              <div>
-                <CardTitle className="text-lg">{t('simple.bank.title')}</CardTitle>
-                <CardDescription>{t('simple.bank.subtitle')}</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="rounded-xl border border-border bg-muted/30 p-4">
-                <p className="text-xs text-muted-foreground">{t('simple.metrics.bankBalance')}</p>
-                <p className="text-2xl font-bold text-foreground">
-                  {formatINR(snapshot.bankBalancePaise)}
-                </p>
-              </div>
-              <p className="text-sm text-muted-foreground">{t('simple.bank.comingNext')}</p>
-            </CardContent>
-          </Card>
+          <Suspense
+            fallback={
+              <Card className="border-border">
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                  {t('common.loading')}
+                </CardContent>
+              </Card>
+            }
+          >
+            <LazySimpleBankPage
+              snapshot={snapshot}
+              onBack={() => {
+                setView('home');
+              }}
+              onChanged={async (msg) => {
+                setBanner(msg);
+                await reload();
+              }}
+            />
+          </Suspense>
         ) : (
           <div className="space-y-4" data-testid="simple-home-view">
             {/* Guided 4-step tour for first-time users */}

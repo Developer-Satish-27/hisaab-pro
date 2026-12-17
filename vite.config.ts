@@ -96,8 +96,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Sabhi local assets (JS, CSS, HTML, icons, aur local woff2 fonts) precache karein
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Sabhi local assets (JS, CSS, HTML, icons, pdf.js worker mjs, aur local woff2 fonts) precache karein; large videos skip karein
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['**/media/**', '**/*.mp4', '**/*.webm', '**/*.vtt'],
         navigateFallback: `${basePath}index.html`,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
