@@ -1247,6 +1247,7 @@
     "workspaceIsolated": "Separate Aasaan workspace on this device",
     "backToHome": "Back to Home",
     "helpManualBtn": "How to use",
+    "manualOfflineVideo": "Video guide needs internet connection. You can read the complete step-by-step manual offline below or download its PDF.",
     "quickGlossary": {
       "ledger": "Khata (Account Page)",
       "entry": "Entry (Transaction Slip)",

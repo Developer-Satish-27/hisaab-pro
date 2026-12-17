@@ -12,6 +12,7 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+tools/video/out/
 
 # Environment & Dev Signing Secrets (NEVER commit private license keys)
 .env

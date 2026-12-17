@@ -1257,4 +1257,28 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toContain('.xlsx');
   });
+
+  test('opens Hindi User Manual, downloads manual PDF, and shows offline video message cleanly', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto('/');
+    await page.getByTestId('mode-select-simple-btn').click();
+
+    await page.getByTestId('simple-manual-btn').click();
+    await expect(page.getByTestId('simple-manual-view')).toBeVisible();
+    await expect(page.getByTestId('simple-manual-view')).toContainText('पहली बिक्री कैसे लिखें');
+
+    const dlPromise = page.waitForEvent('download');
+    await page.getByTestId('simple-manual-download-pdf').click();
+    const dl = await dlPromise;
+    expect(dl.suggestedFilename()).toBe('hisaabpro-aasaan-manual.pdf');
+
+    // Toggle offline -> video shows clear Hindi offline message, manual stays readable
+    await context.setOffline(true);
+    await expect(page.getByTestId('simple-manual-offline-video-msg')).toBeVisible();
+    await expect(page.getByTestId('simple-manual-view')).toContainText('बैंक स्टेटमेंट');
+    await context.setOffline(false);
+  });
 });

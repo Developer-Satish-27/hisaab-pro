@@ -40,8 +40,13 @@ const LazySimpleBankPage = lazy(async () => {
   return { default: m.SimpleBankPage };
 });
 
+const LazySimpleManualPage = lazy(async () => {
+  const m = await import('./SimpleManualPage');
+  return { default: m.SimpleManualPage };
+});
+
 export type SimpleSubView =
-  'home' | 'sale' | 'purchase' | 'receipt' | 'payment' | 'cashbook' | 'items' | 'bank';
+  'home' | 'sale' | 'purchase' | 'receipt' | 'payment' | 'cashbook' | 'items' | 'bank' | 'manual';
 
 const TOUR_STEPS = [1, 2, 3, 4] as const;
 
@@ -149,6 +154,18 @@ export function SimpleModeShell() {
                 EN
               </button>
             </div>
+            <Button
+              type="button"
+              variant={view === 'manual' ? 'default' : 'outline'}
+              className="min-h-[44px] px-3"
+              onClick={() => {
+                setView((prev) => (prev === 'manual' ? 'home' : 'manual'));
+              }}
+              data-testid="simple-manual-btn"
+            >
+              <BookOpen className="mr-1.5 size-4" aria-hidden="true" />
+              <span>{t('simple.helpManualBtn')}</span>
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -269,6 +286,22 @@ export function SimpleModeShell() {
               onChanged={async (msg) => {
                 setBanner(msg);
                 await reload();
+              }}
+            />
+          </Suspense>
+        ) : view === 'manual' ? (
+          <Suspense
+            fallback={
+              <Card className="border-border">
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                  {t('common.loading')}
+                </CardContent>
+              </Card>
+            }
+          >
+            <LazySimpleManualPage
+              onBack={() => {
+                setView('home');
               }}
             />
           </Suspense>
