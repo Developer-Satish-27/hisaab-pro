@@ -16,7 +16,28 @@ import './ui/theme/global.css';
 import './ui/theme/print.css';
 import { App } from './App';
 
-registerSW({ immediate: true });
+// Returning users with an older cached PWA Service Worker automatically reload once when the updated SW activates
+let swReloading = false;
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || swReloading) return;
+    swReloading = true;
+    window.location.reload();
+  });
+}
+
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    void updateSW(true);
+  },
+  onRegisteredSW(_swUrl, registration) {
+    if (registration) {
+      void registration.update();
+    }
+  },
+});
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

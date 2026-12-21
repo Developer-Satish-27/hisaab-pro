@@ -1128,11 +1128,29 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
 
-    // Switch mode via Settings -> "Change Mode" -> enter Aasaan Mode
-    await page.goto('/settings');
-    await page.getByTestId('settings-change-mode-btn').click();
+    // Switch mode via Header "Change Mode" button directly (desktop & mobile) -> enter Aasaan Mode
+    await page.getByTestId('header-change-mode-btn').click();
+    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+    await page.reload();
     await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
 
+    await page.getByTestId('mode-select-simple-btn').click();
+    await expect(page.getByTestId('simple-mode-shell')).toBeVisible();
+
+    // Switch back from Aasaan Mode -> Company Mode -> back to Aasaan Mode via Header
+    await page.getByTestId('simple-change-mode-btn').click();
+    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+    await page.getByTestId('mode-select-company-btn').click();
+    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+
+    const companyHeaderOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(companyHeaderOverflow.scrollWidth).toBeLessThanOrEqual(companyHeaderOverflow.innerWidth);
+
+    await page.getByTestId('header-change-mode-btn').click();
+    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
     await page.getByTestId('mode-select-simple-btn').click();
     await expect(page.getByTestId('simple-mode-shell')).toBeVisible();
   });

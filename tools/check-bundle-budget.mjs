@@ -8,7 +8,7 @@ const ASSETS_DIR = path.join(DIST_DIR, 'assets');
 
 // Budget limits (raw & gzip) protecting first-paint on low-end Android phones
 const BUDGETS = {
-  entryJsGzipMaxBytes: 245 * 1024, // <= 245 KiB gzipped initial boot JS (all vendor + app chunks)
+  entryJsGzipMaxBytes: 252 * 1024, // <= 252 KiB gzipped initial boot JS (all vendor + app + i18n + SW update)
   appMainChunkRawMaxBytes: 510 * 1024, // <= 510 KiB raw main app JS chunk
   cssRawMaxBytes: 115 * 1024, // <= 115 KiB raw CSS (Tailwind v4 + shadcn + Aasaan Mode + local Noto/Kalam)
 };

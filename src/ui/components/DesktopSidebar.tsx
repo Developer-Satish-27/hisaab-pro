@@ -13,6 +13,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { GATEWAY_NAV_ITEMS } from '../navigation/routes';
+import { useAppModeOptional } from '../../features/mode/useAppMode';
 import { Badge } from '@/components/ui/badge';
 
 const ICON_MAP: Record<string, typeof Home> = {
@@ -31,6 +32,7 @@ export function DesktopSidebar() {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
+  const appMode = useAppModeOptional();
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const isRouteActive = (path: string): boolean => {
@@ -108,6 +110,20 @@ export function DesktopSidebar() {
           })}
         </ul>
       </nav>
+
+      {appMode?.simpleModeEnabled && (
+        <div className="px-2 pb-2">
+          <button
+            type="button"
+            className="gateway-menu-item w-full"
+            onClick={appMode.openModeChooser}
+            data-testid="sidebar-change-mode-btn"
+          >
+            <ArrowLeftRight size={18} aria-hidden="true" />
+            <span>{t('modeChooser.changeModeBtn')}</span>
+          </button>
+        </div>
+      )}
 
       <div className="sidebar-keyboard-hint">{t('nav.keyboardHint')}</div>
     </aside>

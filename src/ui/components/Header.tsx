@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Award, Building2, Keyboard, Lock, Moon, Sun, Wifi, WifiOff } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Award,
+  Building2,
+  Keyboard,
+  Lock,
+  Moon,
+  Sun,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import { useCompany } from '../../features/company/useCompany';
+import { useAppModeOptional } from '../../features/mode/useAppMode';
 import { useAppLockOptional } from '../../features/security/useAppLock';
 import { useEntitlement } from '../../license/useEntitlement';
 import { changeAppLanguage } from '../../i18n';
@@ -15,6 +26,7 @@ export function Header() {
   const { theme, toggleTheme } = useTheme();
   const { toggleHelp } = useShortcuts();
   const { activeCompany, openWizard } = useCompany();
+  const appMode = useAppModeOptional();
   const appLock = useAppLockOptional();
   const { isPremium } = useEntitlement();
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -88,6 +100,19 @@ export function Header() {
           <Award size={15} aria-hidden="true" />
           <span>{isPremium ? t('license.planLifetimeBadge') : t('license.planFreeBadge')}</span>
         </button>
+
+        {appMode?.simpleModeEnabled && (
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={appMode.openModeChooser}
+            aria-label={t('modeChooser.changeModeBtn')}
+            data-testid="header-change-mode-btn"
+          >
+            <ArrowLeftRight size={15} aria-hidden="true" />
+            <span>{t('modeChooser.changeModeBtn')}</span>
+          </button>
+        )}
 
         <div
           className="lang-toggle-group"

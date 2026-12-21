@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { isSimpleModeEnabled } from '../../core/featureFlags';
 import {
+  clearStoredAppMode,
   getStoredAppMode,
   hasExplicitStoredLanguage,
   setStoredAppMode,
@@ -30,6 +31,7 @@ export function AppModeProvider({ children }: { children: ReactNode }) {
 
   const openModeChooser = useCallback(() => {
     if (!simpleModeEnabled) return;
+    clearStoredAppMode();
     setAppMode(null);
   }, [simpleModeEnabled]);
 

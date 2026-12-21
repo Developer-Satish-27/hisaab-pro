@@ -11,6 +11,10 @@ export interface AppModeContextValue {
 
 export const AppModeContext = createContext<AppModeContextValue | null>(null);
 
+export function useAppModeOptional(): AppModeContextValue | null {
+  return useContext(AppModeContext);
+}
+
 export function useAppMode(): AppModeContextValue {
   const ctx = useContext(AppModeContext);
   if (!ctx) {
