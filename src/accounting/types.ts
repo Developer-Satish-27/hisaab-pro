@@ -48,6 +48,15 @@ export interface CompanyRecord {
   readonly currencySymbol: string;
   readonly profileMode?: CompanyProfileMode;
   readonly features: CompanyFeatures;
+  readonly mobile?: string;
+  readonly email?: string;
+  readonly website?: string;
+  readonly pan?: string;
+  readonly cin?: string;
+  readonly msmeNumber?: string;
+  readonly logoDataUrl?: string;
+  readonly signatureDataUrl?: string;
+  readonly isDefaultBilling?: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -96,8 +105,12 @@ export interface GroupRecord {
 
 export interface BankLedgerDetails {
   readonly bankName?: string;
+  readonly accountHolderName?: string;
   readonly accountNumber?: string;
   readonly ifsc?: string;
+  readonly swiftCode?: string;
+  readonly branchName?: string;
+  readonly isDefaultBank?: boolean;
 }
 
 export interface PartyLedgerDetails {
@@ -105,6 +118,11 @@ export interface PartyLedgerDetails {
   readonly gstRegistrationType?: PartyGstRegistrationType;
   readonly pan?: string;
   readonly state?: string;
+  readonly country?: string;
+  readonly companyName?: string;
+  readonly representativeName?: string;
+  readonly salesRepName?: string;
+  readonly isLost?: boolean;
   readonly address?: string;
   readonly phone?: string;
   readonly email?: string;
@@ -264,6 +282,10 @@ export interface StockItemRecord {
   /** Exact opening valuation in paise. */
   readonly openingValuePaise: Paise;
   readonly openingGodownId?: string;
+  readonly taxKind?: 'GST' | 'VAT';
+  readonly supplyType?: 'Goods' | 'Services';
+  readonly godownName?: string;
+  readonly customFields?: Readonly<Record<string, string>>;
   readonly importBatchId?: string;
   readonly isDeleted: boolean;
   readonly createdAt: string;
@@ -416,4 +438,71 @@ export interface ImportBatchRecord {
 export interface SettingRecord {
   readonly key: string;
   readonly value: unknown;
+}
+
+export type CtrlInvoiceTemplate = 'minimal' | 'tally' | 'modern' | 'classic' | 'wholesale';
+export type CtrlBillStatus = 'approved' | 'pending_approval' | 'correction';
+export type CtrlBillKind = 'tax_invoice' | 'proforma';
+
+export interface CtrlBillLineRecord {
+  readonly id: string;
+  readonly stockItemId?: string;
+  readonly itemName: string;
+  readonly qtyMilli: number;
+  readonly ratePaise: Paise;
+  readonly unitSymbol: string;
+  readonly hsnCode?: string;
+  readonly godownName?: string;
+  readonly gstRateBps: number;
+  readonly batchNo?: string;
+  readonly customFields?: Readonly<Record<string, string>>;
+  readonly taxablePaise: Paise;
+  readonly taxPaise: Paise;
+  readonly totalPaise: Paise;
+}
+
+export interface CtrlBillRecord {
+  readonly id: string;
+  readonly kind: CtrlBillKind;
+  readonly billNumber: string;
+  readonly voucherId?: string;
+  readonly companyId: string;
+  readonly customerLedgerId: string;
+  readonly customerName: string;
+  readonly bankLedgerId?: string;
+  readonly taxType: 'intra' | 'inter';
+  readonly billingDateIso: IsoDate;
+  readonly renewalDateIso?: IsoDate;
+  readonly invoiceTemplate: CtrlInvoiceTemplate;
+  readonly status: CtrlBillStatus;
+  readonly salesRepName?: string;
+  readonly addToBill: boolean;
+  readonly consigneeName?: string;
+  readonly consigneeAddress?: string;
+  readonly dispatchDetails?: string;
+  readonly orderNo?: string;
+  readonly remark?: string;
+  readonly taxablePaise: Paise;
+  readonly taxPaise: Paise;
+  readonly roundOffPaise: Paise;
+  readonly totalPaise: Paise;
+  readonly lines: readonly CtrlBillLineRecord[];
+  readonly createdByName: string;
+  readonly isDeleted: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export type CtrlTeamRole = 'super_admin' | 'admin' | 'sales' | 'accountant';
+export type CtrlTeamApprovalMode = 'with_approval' | 'without_approval';
+
+export interface CtrlTeamMemberRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly role: CtrlTeamRole;
+  readonly approvalMode: CtrlTeamApprovalMode;
+  readonly isDeleted: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
 }

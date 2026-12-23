@@ -61,6 +61,8 @@ export async function exportFullCompanyBackup(
     auditLog,
     importBatches,
     settings,
+    ctrlBills,
+    ctrlTeamMembers,
   ] = await Promise.all([
     db.financialYears.toArray(),
     db.groups.toArray(),
@@ -83,6 +85,8 @@ export async function exportFullCompanyBackup(
     db.auditLog.toArray(),
     db.importBatches.toArray(),
     db.settings.toArray(),
+    db.ctrlBills.toArray(),
+    db.ctrlTeamMembers.toArray(),
   ]);
 
   return {
@@ -110,6 +114,8 @@ export async function exportFullCompanyBackup(
     auditLog,
     importBatches,
     settings,
+    ctrlBills,
+    ctrlTeamMembers,
   };
 }
 
@@ -219,6 +225,8 @@ export async function restoreCompanyFromPreview(
       cDb.auditLog,
       cDb.importBatches,
       cDb.settings,
+      cDb.ctrlBills,
+      cDb.ctrlTeamMembers,
     ];
 
     await cDb.transaction('rw', tables, async () => {
@@ -255,6 +263,12 @@ export async function restoreCompanyFromPreview(
       if (snapshot.importBatches.length > 0)
         await cDb.importBatches.bulkPut(snapshot.importBatches);
       if (snapshot.settings.length > 0) await cDb.settings.bulkPut(snapshot.settings);
+      if (snapshot.ctrlBills && snapshot.ctrlBills.length > 0) {
+        await cDb.ctrlBills.bulkPut(snapshot.ctrlBills);
+      }
+      if (snapshot.ctrlTeamMembers && snapshot.ctrlTeamMembers.length > 0) {
+        await cDb.ctrlTeamMembers.bulkPut(snapshot.ctrlTeamMembers);
+      }
     });
 
     await regDb.transaction('rw', [regDb.companies, regDb.settings], async () => {

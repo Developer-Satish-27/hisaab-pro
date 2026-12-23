@@ -8,6 +8,8 @@ import type {
   AuditLogRecord,
   BillRefRecord,
   CompanyRecord,
+  CtrlBillRecord,
+  CtrlTeamMemberRecord,
   FinancialYearRecord,
   GodownRecord,
   GroupRecord,
@@ -71,6 +73,8 @@ export interface FullCompanyBackupSnapshot {
   readonly auditLog: AuditLogRecord[];
   readonly importBatches: ImportBatchRecord[];
   readonly settings: SettingRecord[];
+  readonly ctrlBills?: CtrlBillRecord[];
+  readonly ctrlTeamMembers?: CtrlTeamMemberRecord[];
 }
 
 export interface EncryptedBackupEnvelopeV1 {
@@ -248,6 +252,8 @@ export function migrateBackupSnapshot(raw: unknown): {
     auditLog: asArray<AuditLogRecord>(obj.auditLog),
     importBatches: asArray<ImportBatchRecord>(obj.importBatches),
     settings: withoutVer,
+    ctrlBills: asArray<CtrlBillRecord>(obj.ctrlBills),
+    ctrlTeamMembers: asArray<CtrlTeamMemberRecord>(obj.ctrlTeamMembers),
   };
 
   return { sourceSchemaVersion, snapshot };

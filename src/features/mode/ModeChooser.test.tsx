@@ -26,8 +26,9 @@ describe('Phase 1: Mode Chooser & Workspace Isolation', () => {
 
     await user.click(screen.getByTestId('mode-select-company-btn'));
     expect(
-      await screen.findByRole('heading', { name: 'Gateway of HisaabPro' }, { timeout: 4000 })
+      await screen.findByTestId('ctrl-dashboard-empty', {}, { timeout: 4000 })
     ).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'All Bills' })).toBeInTheDocument();
     expect(getStoredAppMode()).toBe('company');
   });
 

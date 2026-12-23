@@ -108,6 +108,11 @@ function validatePartyDetails(
     gstRegistrationType: party.gstRegistrationType ?? (gstin ? 'Regular' : undefined),
     pan,
     state: resolvedState,
+    country: cleanOptionalString(party.country),
+    companyName: cleanOptionalString(party.companyName),
+    representativeName: cleanOptionalString(party.representativeName),
+    salesRepName: cleanOptionalString(party.salesRepName),
+    isLost: party.isLost,
     address: cleanOptionalString(party.address),
     phone: cleanOptionalString(party.phone),
     email: cleanOptionalString(party.email),
@@ -125,8 +130,12 @@ function validateBankDetails(bank: BankLedgerDetails | undefined): BankLedgerDet
   }
   return {
     bankName: cleanOptionalString(bank.bankName),
+    accountHolderName: cleanOptionalString(bank.accountHolderName),
     accountNumber: cleanOptionalString(bank.accountNumber),
     ifsc,
+    swiftCode: cleanOptionalString(bank.swiftCode)?.toUpperCase(),
+    branchName: cleanOptionalString(bank.branchName),
+    isDefaultBank: bank.isDefaultBank,
   };
 }
 

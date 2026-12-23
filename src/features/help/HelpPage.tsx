@@ -13,7 +13,7 @@ export function HelpPage() {
 
   const handleShowOnboardingAgain = () => {
     window.localStorage.removeItem(ONBOARDING_STORAGE_KEY);
-    void navigate('/');
+    void navigate('/accounting-gateway');
   };
 
   return (

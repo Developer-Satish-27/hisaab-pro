@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CompanyProvider } from './features/company/CompanyContext';
+import { useCompany } from './features/company/useCompany';
+import { CtrlBooksProvider } from './features/ctrlbooks/CtrlBooksContext';
 import { GatewayPage } from './features/gateway/GatewayPage';
 import { AppModeProvider } from './features/mode/AppModeContext';
 import { useAppMode } from './features/mode/useAppMode';
@@ -110,6 +112,53 @@ const ModeChooserScreen = lazy(() =>
 const SimpleModeShell = lazy(() =>
   import('./features/simple/SimpleModeShell').then((m) => ({ default: m.SimpleModeShell }))
 );
+const CtrlDashboardPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlDashboardPage').then((m) => ({ default: m.CtrlDashboardPage }))
+);
+const CtrlTeamPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlTeamPage').then((m) => ({ default: m.CtrlTeamPage }))
+);
+const CtrlCompanyBankPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlCompanyBankPage').then((m) => ({
+    default: m.CtrlCompanyBankPage,
+  }))
+);
+const CtrlAllPartiesPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlPartiesAndCatalogPages').then((m) => ({
+    default: m.CtrlAllPartiesPage,
+  }))
+);
+const CtrlItemsInventoryPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlPartiesAndCatalogPages').then((m) => ({
+    default: m.CtrlItemsInventoryPage,
+  }))
+);
+const CtrlPartiesWithoutBillsPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlPartiesAndCatalogPages').then((m) => ({
+    default: m.CtrlPartiesWithoutBillsPage,
+  }))
+);
+const CtrlUpcomingRenewalPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlPartiesAndCatalogPages').then((m) => ({
+    default: m.CtrlUpcomingRenewalPage,
+  }))
+);
+const CtrlLostPartiesPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlPartiesAndCatalogPages').then((m) => ({
+    default: m.CtrlLostPartiesPage,
+  }))
+);
+const CtrlAllBillsPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlBillsPages').then((m) => ({ default: m.CtrlAllBillsPage }))
+);
+const CtrlProformaPage = lazy(() =>
+  import('./features/ctrlbooks/CtrlBillsPages').then((m) => ({ default: m.CtrlProformaPage }))
+);
+const CtrlBooksGlobalModals = lazy(() =>
+  import('./features/ctrlbooks/CtrlBooksModals').then((m) => ({
+    default: m.CtrlBooksGlobalModals,
+  }))
+);
 
 function RouteLoadingFallback() {
   const { t } = useTranslation();
@@ -121,55 +170,72 @@ function RouteLoadingFallback() {
 }
 
 export function AppRoutes() {
+  const { activeCompany } = useCompany();
   return (
-    <AppShell>
-      <ErrorBoundary scope="route">
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Routes>
-            <Route path="/" element={<GatewayPage />} />
-            <Route path="/companies" element={<CompaniesPage />} />
-            <Route path="/masters" element={<MastersPage />} />
-            <Route path="/transactions" element={<TransactionsPage />} />
-            <Route path="/vouchers" element={<VouchersPage />} />
-            <Route path="/vouchers/edit/:voucherId" element={<VouchersPage />} />
-            <Route path="/vouchers/print/:voucherId" element={<InvoicePrintPage />} />
-            <Route path="/vouchers/:voucherType" element={<VouchersPage />} />
-            <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/reports/trial-balance" element={<TrialBalancePage />} />
-            <Route path="/reports/profit-loss" element={<ProfitLossPage />} />
-            <Route path="/reports/balance-sheet" element={<BalanceSheetPage />} />
-            <Route path="/reports/group-summary" element={<GroupSummaryPage />} />
-            <Route path="/reports/group-summary/:groupId" element={<GroupSummaryPage />} />
-            <Route path="/reports/cash-book" element={<CashBankBookPage kind="cash" />} />
-            <Route path="/reports/bank-book" element={<CashBankBookPage kind="bank" />} />
-            <Route
-              path="/reports/receivables"
-              element={<ReceivablesPayablesPage kind="receivables" />}
-            />
-            <Route path="/reports/payables" element={<ReceivablesPayablesPage kind="payables" />} />
-            <Route path="/reports/party-statement" element={<PartyStatementPage />} />
-            <Route path="/reports/bank-reconciliation" element={<BankReconciliationPage />} />
-            <Route path="/reports/day-book" element={<DayBookPage />} />
-            <Route path="/reports/ledger-vouchers" element={<LedgerVouchersPage />} />
-            <Route path="/reports/stock-summary" element={<StockSummaryPage />} />
-            <Route path="/reports/stock-item" element={<StockItemLedgerPage />} />
-            <Route path="/reports/stock-item/:stockItemId" element={<StockItemLedgerPage />} />
-            <Route path="/reports/godowns" element={<GodownStockPage />} />
-            <Route path="/reports/gst-summary" element={<GstSummaryPage />} />
-            <Route path="/reports/gstr-1" element={<Gstr1SummaryPage />} />
-            <Route path="/reports/gstr-3b" element={<Gstr3bSummaryPage />} />
-            <Route path="/reports/tds" element={<TdsReportsPage />} />
-            <Route path="/utilities" element={<UtilitiesPage />} />
-            <Route path="/utilities/import-export" element={<ImportExportPage />} />
-            <Route path="/utilities/backup" element={<BackupRestorePage />} />
-            <Route path="/upgrade" element={<UpgradePage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/help" element={<HelpPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </ErrorBoundary>
-    </AppShell>
+    <CtrlBooksProvider>
+      <AppShell>
+        <ErrorBoundary scope="route">
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
+              <Route path="/" element={<CtrlDashboardPage />} />
+              <Route path="/team" element={<CtrlTeamPage />} />
+              <Route path="/company-bank" element={<CtrlCompanyBankPage />} />
+              <Route path="/parties" element={<CtrlAllPartiesPage />} />
+              <Route path="/items" element={<CtrlItemsInventoryPage />} />
+              <Route path="/bills" element={<CtrlAllBillsPage />} />
+              <Route path="/proforma" element={<CtrlProformaPage />} />
+              <Route path="/parties-without-bills" element={<CtrlPartiesWithoutBillsPage />} />
+              <Route path="/renewals" element={<CtrlUpcomingRenewalPage />} />
+              <Route path="/lost-parties" element={<CtrlLostPartiesPage />} />
+              <Route path="/accounting-gateway" element={<GatewayPage />} />
+              <Route path="/companies" element={<CompaniesPage />} />
+              <Route path="/masters" element={<MastersPage />} />
+              <Route path="/transactions" element={<TransactionsPage />} />
+              <Route path="/vouchers" element={<VouchersPage />} />
+              <Route path="/vouchers/edit/:voucherId" element={<VouchersPage />} />
+              <Route path="/vouchers/print/:voucherId" element={<InvoicePrintPage />} />
+              <Route path="/vouchers/:voucherType" element={<VouchersPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/reports/trial-balance" element={<TrialBalancePage />} />
+              <Route path="/reports/profit-loss" element={<ProfitLossPage />} />
+              <Route path="/reports/balance-sheet" element={<BalanceSheetPage />} />
+              <Route path="/reports/group-summary" element={<GroupSummaryPage />} />
+              <Route path="/reports/group-summary/:groupId" element={<GroupSummaryPage />} />
+              <Route path="/reports/cash-book" element={<CashBankBookPage kind="cash" />} />
+              <Route path="/reports/bank-book" element={<CashBankBookPage kind="bank" />} />
+              <Route
+                path="/reports/receivables"
+                element={<ReceivablesPayablesPage kind="receivables" />}
+              />
+              <Route
+                path="/reports/payables"
+                element={<ReceivablesPayablesPage kind="payables" />}
+              />
+              <Route path="/reports/party-statement" element={<PartyStatementPage />} />
+              <Route path="/reports/bank-reconciliation" element={<BankReconciliationPage />} />
+              <Route path="/reports/day-book" element={<DayBookPage />} />
+              <Route path="/reports/ledger-vouchers" element={<LedgerVouchersPage />} />
+              <Route path="/reports/stock-summary" element={<StockSummaryPage />} />
+              <Route path="/reports/stock-item" element={<StockItemLedgerPage />} />
+              <Route path="/reports/stock-item/:stockItemId" element={<StockItemLedgerPage />} />
+              <Route path="/reports/godowns" element={<GodownStockPage />} />
+              <Route path="/reports/gst-summary" element={<GstSummaryPage />} />
+              <Route path="/reports/gstr-1" element={<Gstr1SummaryPage />} />
+              <Route path="/reports/gstr-3b" element={<Gstr3bSummaryPage />} />
+              <Route path="/reports/tds" element={<TdsReportsPage />} />
+              <Route path="/utilities" element={<UtilitiesPage />} />
+              <Route path="/utilities/import-export" element={<ImportExportPage />} />
+              <Route path="/utilities/backup" element={<BackupRestorePage />} />
+              <Route path="/upgrade" element={<UpgradePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/help" element={<HelpPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <CtrlBooksGlobalModals activeCompany={activeCompany} />
+          </Suspense>
+        </ErrorBoundary>
+      </AppShell>
+    </CtrlBooksProvider>
   );
 }
 

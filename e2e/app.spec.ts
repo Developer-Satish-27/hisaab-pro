@@ -1,6 +1,14 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
+
+async function clickTallyMenu(page: Page, name: string | RegExp) {
+  const item = page.getByRole('menuitem', { name });
+  if (!(await item.isVisible())) {
+    await page.getByTestId('sidebar-tally-toggle').click();
+  }
+  await item.click();
+}
 
 test.describe('HisaabPro Phase 0 PWA & Shell', () => {
   test.beforeEach(async ({ page }) => {
@@ -64,7 +72,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('network-status')).toContainText(/Offline|ऑफ़लाइन/);
 
     // Navigate to another route offline and reload
-    await page.getByRole('menuitem', { name: /Masters|मास्टर्स/ }).click();
+    await clickTallyMenu(page, /Masters|मास्टर्स/);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { name: /Masters|मास्टर्स/ })).toBeVisible();
 
@@ -73,21 +81,21 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
 
   test('switches language between EN and HI and persists across reload', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeVisible();
 
     await page.getByTestId('lang-btn-hi').click();
-    await expect(page.getByRole('heading', { name: 'HisaabPro गेटवे' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'कंपनी मोड में आपका स्वागत है' })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'HisaabPro गेटवे' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'कंपनी मोड में आपका स्वागत है' })).toBeVisible();
 
     await page.getByTestId('lang-btn-en').click();
-    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeVisible();
   });
 
   test('opens shortcuts overlay and handles F4-F9, Ctrl+F8/F9, Esc', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeVisible();
 
     // Open overlay via '?' and close via Esc
     await page.keyboard.press('?');
@@ -148,8 +156,15 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByRole('navigation', { name: 'Gateway Menu' })).toBeVisible();
     await expect(page.getByTestId('mobile-bottom-nav')).toBeHidden();
 
-    // Arrow key + Enter navigation on desktop Gateway menu
-    const gatewayItem = page.getByRole('menuitem', { name: 'Gateway' });
+    // Arrow key + Enter navigation on desktop CtrlBooks & Tally Gateway menu
+    const dashItem = page.getByRole('menuitem', { name: 'Dashboard' });
+    await dashItem.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Team Members' })).toBeVisible();
+
+    await page.getByTestId('sidebar-tally-toggle').click();
+    const gatewayItem = page.getByRole('menuitem', { name: 'Accounting Gateway' });
     await gatewayItem.focus();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
@@ -196,7 +211,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
 
     // Go to Masters and verify 28 groups + Cash + Profit & Loss A/c
-    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await clickTallyMenu(page, 'Masters');
     await expect(page.getByTestId('masters-tab-groups')).toContainText('(28)');
     await expect(page.getByTestId('masters-tab-ledgers')).toContainText('(2)');
     await expect(page.getByTestId('ledger-row-Cash')).toBeVisible();
@@ -225,12 +240,12 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('masters-tab-groups')).toContainText('(29)');
 
     // Create Company 2 and verify Company 1's custom ledger/group do not leak
-    await page.getByRole('menuitem', { name: 'Companies' }).click();
+    await clickTallyMenu(page, 'Companies');
     await page.getByTestId('create-company-btn').click();
     await page.getByTestId('company-name-input').fill('Verma Services');
     await page.getByTestId('company-wizard-submit').click();
 
-    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await clickTallyMenu(page, 'Masters');
     await expect(page.getByTestId('masters-tab-groups')).toContainText('(28)');
     await expect(page.getByTestId('masters-tab-ledgers')).toContainText('(2)');
     await expect(page.getByTestId('ledger-row-Ravi Debtors')).toHaveCount(0);
@@ -247,7 +262,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
 
     // Create an expense ledger "Office Rent"
-    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await clickTallyMenu(page, 'Masters');
     await page.getByTestId('create-ledger-btn').click();
     await page.getByTestId('ledger-name-input').fill('Office Rent');
     await page.getByTestId('ledger-group-select').selectOption('grp_indirect_expenses');
@@ -284,7 +299,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('voucher-saved-banner')).toContainText('PMT/2026-27/0001');
 
     // Verify in Day Book
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-daybook-link').click();
     const dayBookRow = page.getByTestId('daybook-row-PMT/2026-27/0001');
     await expect(dayBookRow).toBeVisible();
@@ -292,7 +307,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(dayBookRow).toContainText('April shop rent');
 
     // Verify in Ledger Vouchers report (Office Rent = 1,500.00 Dr)
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-ledger-vouchers-link').click();
     await page.getByTestId('ledger-report-select-input').focus();
     await page.getByTestId('ledger-report-select-input').fill('Office Rent');
@@ -301,12 +316,12 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('ledger-vouchers-table')).toContainText('PMT/2026-27/0001');
 
     // Cancel voucher in Day Book and verify Ledger closing resets to 0.00
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-daybook-link').click();
     await page.getByTestId('daybook-cancel-PMT/2026-27/0001').click();
     await expect(page.getByTestId('daybook-row-PMT/2026-27/0001')).toContainText('Cancelled');
 
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-ledger-vouchers-link').click();
     await page.getByTestId('ledger-report-select-input').focus();
     await page.getByTestId('ledger-report-select-input').fill('Office Rent');
@@ -347,7 +362,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
 
     // Create Sales, Rent, and HDFC Bank ledgers
-    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await clickTallyMenu(page, 'Masters');
     for (const item of [
       { name: 'Local Sales', group: 'grp_sales_accounts' },
       { name: 'Office Rent', group: 'grp_indirect_expenses' },
@@ -386,7 +401,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('voucher-saved-banner')).toContainText('PMT/2026-27/0001');
 
     // 3. Trial Balance check + Excel download
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-trial-balance-link').click();
     await expect(page.getByTestId('tb-balance-ok')).toBeVisible();
     await expect(page.getByTestId('tb-total-closing')).toContainText(
@@ -399,13 +414,13 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     expect(download.suggestedFilename()).toBe('hisaabpro-trial-balance.xlsx');
 
     // 4. Profit & Loss check
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-profit-loss-link').click();
     await expect(page.getByTestId('pnl-gross-profit')).toContainText('5,000.00');
     await expect(page.getByTestId('pnl-net-profit')).toContainText('3,800.00');
 
     // 5. Balance Sheet (desktop 2-col) + Full Drill-Down: BS -> Group -> Ledger -> Voucher -> Edit -> Esc back
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-balance-sheet-link').click();
     await expect(page.getByTestId('bs-balance-ok')).toBeVisible();
     await expect(page.getByTestId('bs-liabilities-total')).toContainText('3,800.00');
@@ -436,11 +451,11 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByRole('heading', { name: /Balance Sheet/ })).toBeVisible();
 
     // 6. Cash Book & Bank Book checks
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-cash-book-link').click();
     await expect(page.getByTestId('cash-book-register')).toContainText('PMT/2026-27/0001');
 
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-bank-book-link').click();
     await expect(page.getByTestId('bank-book-register')).toContainText('RCT/2026-27/0001');
 
@@ -463,7 +478,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
 
     // Create Sales Account, Customer (Sundry Debtors), and Bank Account
-    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await clickTallyMenu(page, 'Masters');
     for (const item of [
       { name: 'Product Sales', group: 'grp_sales_accounts' },
       { name: 'Rohan Stores', group: 'grp_sundry_debtors' },
@@ -517,13 +532,13 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('voucher-saved-banner')).toContainText('RCT/2026-27/0001');
 
     // 3. Verify Bills Receivable & Ageing matches Debtors balance (₹ 4,000.00 Dr)
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-receivables-link').click();
     await expect(page.getByTestId('receivables-grand-total')).toContainText('4,000.00 Dr');
     await expect(page.getByTestId('receivables-ledger-total')).toContainText('4,000.00 Dr');
 
     // 4. Verify Party Statement pending bill + Share summary
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-party-statement-link').click();
     await expect(page.getByTestId('party-statement-closing')).toContainText('4,000.00 Dr');
     await expect(page.getByTestId('party-statement-bills-table')).toContainText('SLS/2026-27/0001');
@@ -531,7 +546,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('party-statement-share-notice')).toBeVisible();
 
     // 5. Verify Bank Reconciliation (BRS): Book ₹ 6,000 Dr, Bank ₹ 0, Difference ₹ 6,000 Dr -> Reconcile -> Difference ₹ 0.00
-    await page.getByRole('menuitem', { name: 'Reports' }).click();
+    await clickTallyMenu(page, 'Reports');
     await page.getByTestId('reports-brs-link').click();
     await expect(page.getByTestId('brs-book-balance')).toContainText('6,000.00 Dr');
     await expect(page.getByTestId('brs-bank-balance')).toContainText('0.00 Dr');
@@ -554,7 +569,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
 
     // Open Utilities -> Import / Export Wizard
-    await page.getByRole('menuitem', { name: 'Utilities' }).click();
+    await clickTallyMenu(page, 'Utilities');
     await page.getByTestId('utilities-open-import-btn').click();
     await expect(page.getByTestId('import-step-upload')).toBeVisible();
 
@@ -642,7 +657,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
 
     // Create Purchase A/c and Sales A/c ledgers
-    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await clickTallyMenu(page, 'Masters');
     await page.getByTestId('create-ledger-btn').click();
     await page.getByTestId('ledger-name-input').fill('Purchase A/c');
     await page.getByTestId('ledger-group-select').selectOption('grp_purchase_accounts');
@@ -758,7 +773,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
 
     // Verify GST & TDS Masters tab
-    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await clickTallyMenu(page, 'Masters');
     await page.getByTestId('masters-tab-tax').click();
     await expect(page.getByTestId('tax-masters-panel')).toBeVisible();
     await page.getByTestId('masters-tab-ledgers').click();
@@ -853,7 +868,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await page.getByTestId('company-wizard-submit').click();
     await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
 
-    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await clickTallyMenu(page, 'Masters');
     await page.getByTestId('create-ledger-btn').click();
     await page.getByTestId('ledger-name-input').fill('Sales A/c');
     await page.getByTestId('ledger-group-select').selectOption('grp_sales_accounts');
@@ -977,7 +992,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('import-status-banner')).toContainText('100 imported');
 
     // Masters shows 100 / 100 quota, old ledgers still editable & exportable, 101st opens Upgrade modal
-    await page.getByRole('menuitem', { name: 'Masters' }).click();
+    await clickTallyMenu(page, 'Masters');
     await expect(page.getByTestId('ledger-quota-badge')).toContainText('100 / 100');
     await expect(page.getByTestId('export-ledgers-btn')).toBeEnabled();
 
@@ -1004,7 +1019,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto('/accounting-gateway');
 
     // 1. First-run onboarding guide -> 1-click Try Demo Company
     await expect(page.getByTestId('onboarding-guide-card')).toBeVisible();
@@ -1040,7 +1055,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByTestId('voucher-saved-banner')).toContainText('PMT/');
 
     // 5. Help & Legal page shows disclaimer + privacy summary and restores onboarding guide
-    await page.getByRole('menuitem', { name: /Help/ }).click();
+    await clickTallyMenu(page, /Help/);
     await expect(page.getByTestId('help-legal-page')).toBeVisible();
     await expect(page.getByTestId('help-legal-page')).toContainText('drive.appdata');
     await page.getByTestId('help-show-onboarding-btn').click();
@@ -1053,6 +1068,16 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     const routesToCheck = [
       '/',
+      '/team',
+      '/company-bank',
+      '/parties',
+      '/items',
+      '/bills',
+      '/proforma',
+      '/parties-without-bills',
+      '/renewals',
+      '/lost-parties',
+      '/accounting-gateway',
       '/companies',
       '/masters',
       '/transactions',
@@ -1070,7 +1095,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
       '/help',
     ];
 
-    await page.goto('/');
+    await page.goto('/accounting-gateway');
     await expect(page.getByTestId('hero-fallback-card')).toBeVisible();
     await expect(page.locator('.bahi-book-3d')).toBeVisible();
 
@@ -1091,7 +1116,7 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     }
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto('/accounting-gateway');
     const desktopHero = page
       .getByTestId('hero-3d-wrapper')
       .or(page.getByTestId('hero-fallback-card'));
@@ -1122,11 +1147,11 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     await page.getByTestId('mode-lang-en').click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('What will you use');
 
-    // Select Company Mode -> opens original Gateway untouched
+    // Select Company Mode -> opens CtrlBooks Dashboard
     await page.getByTestId('mode-select-company-btn').click();
-    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeVisible();
 
     // Switch mode via Header "Change Mode" button directly (desktop & mobile) -> enter Aasaan Mode
     await page.getByTestId('header-change-mode-btn').click();
@@ -1141,7 +1166,7 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     await page.getByTestId('simple-change-mode-btn').click();
     await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
     await page.getByTestId('mode-select-company-btn').click();
-    await expect(page.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeVisible();
 
     const companyHeaderOverflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
@@ -1298,5 +1323,91 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     await expect(page.getByTestId('simple-manual-offline-video-msg')).toBeVisible();
     await expect(page.getByTestId('simple-manual-view')).toContainText('बैंक स्टेटमेंट');
     await context.setOffline(false);
+  });
+});
+
+test.describe('Company Mode — CtrlBooks 10-Module Billing & 3-Device Sync UI', () => {
+  test('creates Team, Party, Item, Tax Invoice, previews 5 templates, and shows Backup + 3-Device Sync at 1280px and 360px', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem('hisaabpro.appMode', 'company');
+    });
+
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Zenith Digital Systems');
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // 1. Open CtrlBooks Dashboard
+    await page.goto('/');
+    await expect(page.getByTestId('ctrl-dashboard-page')).toBeVisible();
+
+    // 2. Quick Create Team Member
+    await page.getByTestId('ctrl-quick-create-team').click();
+    await expect(page.getByTestId('ctrl-team-modal')).toBeVisible();
+    await page.getByTestId('ctrl-team-name').fill('Ananya Sales');
+    await page.getByTestId('ctrl-team-email').fill('ananya@zenith.in');
+    await page.getByTestId('ctrl-team-submit').click();
+    await expect(page.getByTestId('ctrl-team-modal')).toBeHidden();
+
+    // 3. Quick Create Party
+    await page.getByTestId('ctrl-quick-create-party').click();
+    await expect(page.getByTestId('ctrl-party-modal')).toBeVisible();
+    await page.getByTestId('ctrl-party-name').fill('Sunrise Mart');
+    await page.getByTestId('ctrl-party-phone').fill('9876501234');
+    await page.getByTestId('ctrl-party-email').fill('billing@sunrisemart.in');
+    await page.getByTestId('ctrl-party-submit').click();
+    await expect(page.getByTestId('ctrl-party-modal')).toBeHidden();
+
+    // 4. Quick Create Item
+    await page.getByTestId('ctrl-quick-create-item').click();
+    await expect(page.getByTestId('ctrl-item-modal')).toBeVisible();
+    await page.getByTestId('ctrl-item-name').fill('Annual ERP License');
+    await page.getByTestId('ctrl-item-rate').fill('1000');
+    await page.getByTestId('ctrl-item-submit').click();
+    await expect(page.getByTestId('ctrl-item-modal')).toBeHidden();
+
+    // 5. Quick Create Bill -> auto-loads Party & Catalog Item, updates Overall Revenue on Dashboard
+    await page.getByTestId('ctrl-quick-create-bill').click();
+    await expect(page.getByTestId('ctrl-bill-modal')).toBeVisible();
+    await page.getByTestId('ctrl-bill-customer').selectOption({ index: 1 });
+    await expect(page.getByTestId('ctrl-bill-item-select-0')).not.toHaveValue('');
+    await page.getByTestId('ctrl-bill-item-rate-0').fill('1000');
+    await page.getByTestId('ctrl-bill-submit').click();
+    await expect(page.getByTestId('ctrl-bill-modal')).toBeHidden();
+
+    await expect(page.getByTestId('ctrl-overall-revenue')).toContainText('1,050.00');
+
+    // 6. Visit All Bills & inspect 5 Invoice Templates in Preview Modal
+    await page.goto('/bills');
+    await expect(page.getByTestId('ctrl-all-bills-page')).toBeVisible();
+    const previewBtn = page.locator('[data-testid^="ctrl-view-bill-"]').first();
+    await previewBtn.click();
+    await expect(page.getByTestId('ctrl-invoice-preview-modal')).toBeVisible();
+
+    for (const tpl of ['minimal', 'tally', 'modern', 'classic', 'wholesale']) {
+      await page.getByTestId('ctrl-template-switcher').selectOption(tpl);
+      await expect(page.getByTestId('ctrl-template-switcher')).toHaveValue(tpl);
+    }
+    await page.getByRole('button', { name: /Close/i }).first().click();
+
+    // 7. Backup & Sync exposes Local, Google Drive, and 3-Device OTP Sync card
+    await page.goto('/utilities/backup');
+    await expect(page.getByTestId('cloud-otp-sync-card')).toBeVisible();
+
+    // 8. Verify 360px mobile CtrlBooks layout with zero horizontal overflow
+    await page.setViewportSize({ width: 360, height: 780 });
+    for (const route of ['/', '/bills', '/parties', '/items']) {
+      await page.goto(route);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+    }
   });
 });

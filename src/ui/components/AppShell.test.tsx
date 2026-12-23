@@ -12,18 +12,30 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     await changeAppLanguage('en');
   });
 
-  it('renders Gateway sidebar items and navigates with ArrowDown and Enter', async () => {
+  it('renders CtrlBooks & Gateway sidebar items and navigates with ArrowDown and Enter', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    const gatewayBtn = screen.getByRole('menuitem', { name: 'Gateway' });
-    gatewayBtn.focus();
-    expect(gatewayBtn).toHaveFocus();
+    const dashboardBtn = screen.getByRole('menuitem', { name: 'Dashboard' });
+    dashboardBtn.focus();
+    expect(dashboardBtn).toHaveFocus();
 
+    await user.keyboard('{ArrowDown}');
+    const teamBtn = screen.getByRole('menuitem', { name: 'Team Members' });
+    expect(teamBtn).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('heading', { name: 'Team Members' }, { timeout: 4000 })
+    ).toBeInTheDocument();
+
+    // Expand Accounting & Reports (Tally) group and navigate via ArrowDown + Enter
+    await user.click(screen.getByTestId('sidebar-tally-toggle'));
+    const gatewayBtn = screen.getByRole('menuitem', { name: 'Accounting Gateway' });
+    gatewayBtn.focus();
     await user.keyboard('{ArrowDown}');
     const mastersBtn = screen.getByRole('menuitem', { name: 'Masters' });
     expect(mastersBtn).toHaveFocus();
-
     await user.keyboard('{Enter}');
     expect(
       await screen.findByRole('heading', { name: 'Masters' }, { timeout: 4000 })
@@ -34,18 +46,18 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeInTheDocument();
 
     await user.click(screen.getByTestId('lang-btn-hi'));
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'HisaabPro गेटवे' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'कंपनी मोड में आपका स्वागत है' })).toBeInTheDocument();
     });
     expect(window.localStorage.getItem('hisaabpro.language')).toBe('hi');
     expect(document.documentElement.lang).toBe('hi');
 
     await user.click(screen.getByTestId('lang-btn-en'));
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Gateway of HisaabPro' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeInTheDocument();
     });
   });
 

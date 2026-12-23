@@ -53,6 +53,7 @@ import {
 } from '../../security/storageSafety';
 import { useDomainErrorMessage } from '../../ui/hooks/useDomainErrorMessage';
 import { useCompany } from '../company/useCompany';
+import { CloudAccountPanel } from '../cloud/CloudAccountPanel';
 
 function downloadBytesFile(
   filename: string,
@@ -944,6 +945,13 @@ export function BackupRestorePage() {
             </p>
           </CardContent>
         </Card>
+
+        {/* Section: Supabase Multi-Device OTP Sync (up to 3 devices) */}
+        <CloudAccountPanel
+          onDataSynced={() => {
+            void refreshCompanies();
+          }}
+        />
       </div>
     </div>
   );

@@ -9,6 +9,8 @@ import type {
   AuditLogRecord,
   BillRefRecord,
   CompanyRecord,
+  CtrlBillRecord,
+  CtrlTeamMemberRecord,
   FinancialYearRecord,
   GodownRecord,
   GroupRecord,
@@ -30,7 +32,7 @@ import type {
   VoucherTypeRecord,
 } from '../../accounting/types';
 
-export const COMPANY_SCHEMA_VERSION = 8;
+export const COMPANY_SCHEMA_VERSION = 9;
 
 export function buildCompanyDbName(companyId: string): string {
   return `company_${companyId}`;
@@ -59,6 +61,8 @@ export class CompanyDatabase extends Dexie {
   auditLog!: Table<AuditLogRecord, string>;
   importBatches!: Table<ImportBatchRecord, string>;
   settings!: Table<SettingRecord, string>;
+  ctrlBills!: Table<CtrlBillRecord, string>;
+  ctrlTeamMembers!: Table<CtrlTeamMemberRecord, string>;
 
   constructor(dbName: string) {
     super(dbName);
@@ -290,5 +294,36 @@ export function applyCompanyMigrations(db: CompanyDatabase): void {
     auditLog: 'id, entityType, entityId, action, timestamp',
     importBatches: 'id, kind, status, createdAt',
     settings: 'key',
+  });
+
+  // CtrlBooks Company Mode bills, proformas & team members (backward-compatible v9)
+  db.version(9).stores({
+    companies: 'id, nameKey',
+    financialYears: 'id, startIso, endIso, isActive, isClosed',
+    groups: 'id, nameKey, parentId, nature, isReserved, isDeleted',
+    ledgers:
+      'id, nameKey, groupId, isSystem, isDeleted, taxLedgerRole, tdsDeductible, importBatchId',
+    voucherTypes: 'id, code, nameKey, isReserved',
+    voucherCounters: 'id, [voucherTypeId+financialYearId]',
+    vouchers:
+      'id, voucherTypeId, voucherNumber, dateIso, financialYearId, status, isDeleted, importBatchId, [financialYearId+dateIso]',
+    voucherEntries: 'id, voucherId, ledgerId, side, bankDateIso, [ledgerId+bankDateIso]',
+    billRefs: 'id, ledgerId, voucherId, refName, type, importBatchId, [ledgerId+type]',
+    units: 'id, nameKey, isCompound, isDeleted',
+    stockGroups: 'id, nameKey, parentId, isDeleted',
+    stockItems: 'id, nameKey, stockGroupId, unitId, importBatchId, isDeleted',
+    godowns: 'id, nameKey, isDefault, isDeleted',
+    stockLines: 'id, voucherId, stockItemId, godownId, direction',
+    hsnSac: 'id, codeKey, kind, isDeleted',
+    gstRates: 'id, scope, targetKey, effectiveFromIso, isDeleted',
+    voucherGstLines: 'id, voucherId, supplyDirection, supplyType, partyLedgerId, hsnCode',
+    tdsNatures: 'id, section, nameKey, effectiveFromIso, isDeleted',
+    tdsEntries: 'id, voucherId, dateIso, tdsNatureId, section, partyLedgerId, settledVoucherId',
+    auditLog: 'id, entityType, entityId, action, timestamp',
+    importBatches: 'id, kind, status, createdAt',
+    settings: 'key',
+    ctrlBills:
+      'id, kind, billNumber, customerLedgerId, billingDateIso, renewalDateIso, status, isDeleted',
+    ctrlTeamMembers: 'id, email, role, isDeleted',
   });
 }
