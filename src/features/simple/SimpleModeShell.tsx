@@ -8,6 +8,7 @@ import {
   BookOpen,
   CheckCircle2,
   Landmark,
+  LogOut,
   Package,
   ShoppingBag,
   ShoppingCart,
@@ -30,6 +31,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAppMode } from '../mode/useAppMode';
+import { useAuthOptional } from '../auth/useAuth';
 import { SimpleCashBookView } from './SimpleCashBookView';
 import { SimpleItemsView } from './SimpleItemsView';
 import { SimpleMoneyForm } from './SimpleMoneyForm';
@@ -53,6 +55,7 @@ const TOUR_STEPS = [1, 2, 3, 4] as const;
 export function SimpleModeShell() {
   const { t, i18n } = useTranslation();
   const { openModeChooser } = useAppMode();
+  const auth = useAuthOptional();
   const [snapshot, setSnapshot] = useState<SimpleWorkspaceSnapshot | null>(null);
   const [view, setView] = useState<SimpleSubView>('home');
   const [banner, setBanner] = useState<string | null>(null);
@@ -176,6 +179,18 @@ export function SimpleModeShell() {
               <ArrowLeftRight className="mr-1.5 size-4" aria-hidden="true" />
               <span>{t('modeChooser.changeModeBtn')}</span>
             </Button>
+            {auth?.session && (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px] px-3"
+                onClick={auth.signOut}
+                aria-label={t('auth.signOutBtn')}
+                data-testid="simple-signout-btn"
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+              </Button>
+            )}
           </div>
         </header>
 

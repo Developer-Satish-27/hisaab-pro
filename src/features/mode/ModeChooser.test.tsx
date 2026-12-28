@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { setStoredAuthSession } from '../auth/localAuth';
 import { clearStoredAppMode, getStoredAppMode } from '../../data/preferences';
 import { createCompany, getOrCreateSimpleWorkspace, listCompanies } from '../../data/repositories';
 import { changeAppLanguage } from '../../i18n';
@@ -10,6 +11,12 @@ describe('Phase 1: Mode Chooser & Workspace Isolation', () => {
   beforeEach(async () => {
     await changeAppLanguage('en');
     window.localStorage.clear();
+    setStoredAuthSession({
+      userId: 'test-user',
+      username: 'tester',
+      fullName: 'Test Account',
+      signedInAt: '2026-12-28T00:00:00.000Z',
+    });
     clearStoredAppMode();
     window.history.pushState({}, '', '/');
   });

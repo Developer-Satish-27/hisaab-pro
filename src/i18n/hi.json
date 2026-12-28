@@ -1466,5 +1466,32 @@
       "ledgerLimit": "फ्री प्लान में 100 खातों की सीमा पूरी हो गई है।",
       "saveFailed": "अभी सेव नहीं हो सका: {{reason}}"
     }
+  },
+  "auth": {
+    "loginHeading": "लॉगिन (Login)",
+    "signupHeading": "नया खाता (Sign Up)",
+    "fullNameLabel": "पूरा नाम / व्यापार का नाम",
+    "usernameLabel": "यूज़रनेम या ईमेल",
+    "passwordLabel": "पासवर्ड",
+    "loginBtn": "लॉगिन करें",
+    "signupBtn": "खाता बनाएँ",
+    "loggingIn": "लॉगिन हो रहा है...",
+    "signingUp": "खाता बन रहा है...",
+    "noAccountPrompt": "खाता नहीं बना है?",
+    "haveAccountPrompt": "पहले से खाता है?",
+    "switchToSignUp": "Sign Up करें",
+    "switchToLogin": "Login करें",
+    "bookSubtitle": "ऑफ़लाइन-फर्स्ट डिजिटल बही-खाता व GST बिलिंग",
+    "signOutBtn": "लॉग आउट",
+    "signedInAs": "लॉगिन: {{name}}",
+    "errors": {
+      "nameRequired": "कृपया अपना या अपने व्यापार का नाम लिखें।",
+      "usernameRequired": "कृपया यूज़रनेम या ईमेल लिखें।",
+      "usernameTooShort": "यूज़रनेम या ईमेल कम से कम 3 अक्षरों का होना चाहिए।",
+      "passwordRequired": "कृपया अपना पासवर्ड लिखें।",
+      "passwordTooShort": "पासवर्ड कम से कम 4 अक्षरों का रखें।",
+      "accountExists": "इस नाम से खाता पहले से मौजूद है — कृपया Login करें।",
+      "invalidCredentials": "खाता नहीं मिला या पासवर्ड गलत है। कृपया दोबारा जाँचें या Sign Up करें।"
+    }
   }
 }

@@ -1466,5 +1466,32 @@
       "ledgerLimit": "Free limit of 100 entries/accounts reached. Please check Settings / Upgrade.",
       "saveFailed": "Could not save right now: {{reason}}"
     }
+  },
+  "auth": {
+    "loginHeading": "Login",
+    "signupHeading": "Sign Up",
+    "fullNameLabel": "Full Name / Business",
+    "usernameLabel": "Username or Email",
+    "passwordLabel": "Password",
+    "loginBtn": "Login",
+    "signupBtn": "Sign Up",
+    "loggingIn": "Signing in...",
+    "signingUp": "Creating account...",
+    "noAccountPrompt": "Don't have an account?",
+    "haveAccountPrompt": "Already have an account?",
+    "switchToSignUp": "Sign Up",
+    "switchToLogin": "Login",
+    "bookSubtitle": "Offline-First Digital Bahi-Khata & GST Billing",
+    "signOutBtn": "Sign Out",
+    "signedInAs": "Signed in as {{name}}",
+    "errors": {
+      "nameRequired": "Please enter your name or business name.",
+      "usernameRequired": "Please enter your username or email.",
+      "usernameTooShort": "Username or email must be at least 3 characters.",
+      "passwordRequired": "Please enter your password.",
+      "passwordTooShort": "Password must be at least 4 characters.",
+      "accountExists": "An account with this username/email already exists. Please Login.",
+      "invalidCredentials": "Account not found or password incorrect. Try again or Sign Up."
+    }
   }
 }

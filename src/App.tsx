@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CompanyProvider } from './features/company/CompanyContext';
+import { AuthProvider } from './features/auth/AuthContext';
+import { useAuth } from './features/auth/useAuth';
 import { useCompany } from './features/company/useCompany';
 import { CtrlBooksProvider } from './features/ctrlbooks/CtrlBooksContext';
 import { GatewayPage } from './features/gateway/GatewayPage';
@@ -108,6 +110,9 @@ const HelpPage = lazy(() =>
 );
 const ModeChooserScreen = lazy(() =>
   import('./features/mode/ModeChooserScreen').then((m) => ({ default: m.ModeChooserScreen }))
+);
+const AuthGateScreen = lazy(() =>
+  import('./features/auth/AuthGateScreen').then((m) => ({ default: m.AuthGateScreen }))
 );
 const SimpleModeShell = lazy(() =>
   import('./features/simple/SimpleModeShell').then((m) => ({ default: m.SimpleModeShell }))
@@ -240,7 +245,16 @@ export function AppRoutes() {
 }
 
 function RootModeRouter() {
+  const { session } = useAuth();
   const { appMode } = useAppMode();
+
+  if (!session) {
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <AuthGateScreen />
+      </Suspense>
+    );
+  }
 
   if (appMode === null) {
     return (
@@ -275,15 +289,17 @@ export function App() {
     <ErrorBoundary scope="global">
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <ThemeProvider>
-          <CompanyProvider>
-            <AppModeProvider>
-              <AppLockProvider>
-                <ShortcutProvider>
-                  <RootModeRouter />
-                </ShortcutProvider>
-              </AppLockProvider>
-            </AppModeProvider>
-          </CompanyProvider>
+          <AuthProvider>
+            <CompanyProvider>
+              <AppModeProvider>
+                <AppLockProvider>
+                  <ShortcutProvider>
+                    <RootModeRouter />
+                  </ShortcutProvider>
+                </AppLockProvider>
+              </AppModeProvider>
+            </CompanyProvider>
+          </AuthProvider>
         </ThemeProvider>
       </BrowserRouter>
     </ErrorBoundary>

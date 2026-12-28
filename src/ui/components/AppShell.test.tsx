@@ -2,11 +2,18 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { setStoredAuthSession } from '../../features/auth/localAuth';
 import { setStoredAppMode } from '../../data/preferences';
 import { changeAppLanguage } from '../../i18n';
 
 describe('AppShell, i18n, Theme & Shortcuts integration', () => {
   beforeEach(async () => {
+    setStoredAuthSession({
+      userId: 'test-user',
+      username: 'tester',
+      fullName: 'Test Account',
+      signedInAt: '2026-12-28T00:00:00.000Z',
+    });
     setStoredAppMode('company');
     window.history.pushState({}, '', '/');
     await changeAppLanguage('en');

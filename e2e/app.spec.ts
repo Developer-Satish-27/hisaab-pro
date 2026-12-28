@@ -13,6 +13,17 @@ async function clickTallyMenu(page: Page, name: string | RegExp) {
 test.describe('HisaabPro Phase 0 PWA & Shell', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
+      if (!window.localStorage.getItem('hisaabpro.auth.session')) {
+        window.localStorage.setItem(
+          'hisaabpro.auth.session',
+          JSON.stringify({
+            userId: 'e2e-user',
+            username: 'e2etester',
+            fullName: 'E2E Test Business',
+            signedInAt: '2026-12-28T00:00:00.000Z',
+          })
+        );
+      }
       if (!window.localStorage.getItem('hisaabpro.appMode')) {
         window.localStorage.setItem('hisaabpro.appMode', 'company');
       }
@@ -1125,6 +1136,22 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
 });
 
 test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!window.localStorage.getItem('hisaabpro.auth.session')) {
+        window.localStorage.setItem(
+          'hisaabpro.auth.session',
+          JSON.stringify({
+            userId: 'e2e-user',
+            username: 'e2etester',
+            fullName: 'E2E Test Business',
+            signedInAt: '2026-12-28T00:00:00.000Z',
+          })
+        );
+      }
+    });
+  });
+
   test('shows full-screen Mode Chooser on fresh visit, toggles EN/HI, and switches cleanly between Company & Aasaan Mode', async ({
     page,
   }) => {
@@ -1332,6 +1359,15 @@ test.describe('Company Mode — CtrlBooks 10-Module Billing & 3-Device Sync UI',
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'hisaabpro.auth.session',
+        JSON.stringify({
+          userId: 'e2e-user',
+          username: 'e2etester',
+          fullName: 'E2E Test Business',
+          signedInAt: '2026-12-28T00:00:00.000Z',
+        })
+      );
       window.localStorage.setItem('hisaabpro.appMode', 'company');
     });
 
@@ -1409,5 +1445,85 @@ test.describe('Company Mode — CtrlBooks 10-Module Billing & 3-Device Sync UI',
       }));
       expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
     }
+  });
+});
+
+test.describe('Pre-App AuthGate — Sliding Sign In / Sign Up & Animated Book', () => {
+  test('shows Login/Book split card before app opens, swaps sides smoothly on Sign Up / Login toggle, works offline on mobile & desktop', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    // Lands on AuthGate BEFORE ModeChooser or Dashboard
+    await expect(page.getByTestId('auth-gate-screen')).toBeVisible();
+    await expect(page.getByTestId('mode-chooser-screen')).toHaveCount(0);
+
+    const cardBox = await page.getByTestId('auth-split-card').boundingBox();
+    const wedgeLoginBox = await page.getByTestId('auth-book-panel').boundingBox();
+    const loginFormBox = await page.getByTestId('auth-login-panel').boundingBox();
+    expect(cardBox).toBeTruthy();
+    expect(wedgeLoginBox).toBeTruthy();
+    expect(loginFormBox).toBeTruthy();
+    if (!cardBox || !wedgeLoginBox || !loginFormBox) {
+      throw new Error('Missing split card geometry boxes');
+    }
+    // Login state: Form on left, Animated Book Wedge on right
+    expect(loginFormBox.x).toBeLessThan(wedgeLoginBox.x);
+
+    // Verify floating rotating Bahi-Khata book has active CSS animation
+    const bookAnimName = await page
+      .locator('.auth-showcase-wedge .bahi-book-orbit')
+      .evaluate((el) => getComputedStyle(el).animationName);
+    expect(bookAnimName).toContain('bahi-float-spin');
+
+    // Click Sign Up -> Book Wedge smoothly slides to left and Sign Up form appears on right
+    await page.getByTestId('auth-switch-to-signup').click();
+    await expect(page.getByTestId('auth-split-card')).toHaveClass(/is-signup/);
+    await page.waitForTimeout(750);
+
+    const wedgeSignupBox = await page.getByTestId('auth-book-panel').boundingBox();
+    const signupFormBox = await page.getByTestId('auth-signup-panel').boundingBox();
+    if (!wedgeSignupBox || !signupFormBox) {
+      throw new Error('Missing signup geometry boxes');
+    }
+    expect(wedgeSignupBox.x).toBeLessThan(signupFormBox.x);
+    expect(wedgeSignupBox.x).toBeLessThan(wedgeLoginBox.x - 150);
+
+    // Click Login -> smoothly returns to original side
+    await page.getByTestId('auth-switch-to-login').click();
+    await expect(page.getByTestId('auth-split-card')).not.toHaveClass(/is-signup/);
+    await page.waitForTimeout(750);
+    const wedgeBackBox = await page.getByTestId('auth-book-panel').boundingBox();
+    expect(wedgeBackBox?.x).toBeGreaterThan(loginFormBox.x);
+
+    // Switch back to Sign Up, register account -> enters ModeChooser -> reload preserves session
+    await page.getByTestId('auth-switch-to-signup').click();
+    await page.getByTestId('auth-signup-fullname').fill('Sharma Traders');
+    await page.getByTestId('auth-signup-username').fill('sharma99');
+    await page.getByTestId('auth-signup-password').fill('secret99');
+    await page.getByTestId('auth-signup-submit').click();
+
+    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+
+    // Sign Out -> returns to AuthGate -> Sign in with new account
+    await page.getByTestId('mode-signout-btn').click();
+    await expect(page.getByTestId('auth-gate-screen')).toBeVisible();
+    await page.getByTestId('auth-login-username').fill('sharma99');
+    await page.getByTestId('auth-login-password').fill('secret99');
+    await page.getByTestId('auth-login-submit').click();
+    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+
+    // Mobile 360px zero overflow on AuthGateScreen
+    await page.getByTestId('mode-signout-btn').click();
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect(page.getByTestId('auth-gate-screen')).toBeVisible();
+    const mobileOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(mobileOverflow.scrollWidth).toBeLessThanOrEqual(mobileOverflow.innerWidth);
   });
 });

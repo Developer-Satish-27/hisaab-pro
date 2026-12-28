@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Building2, CheckCircle2, ShieldCheck, Store } from 'lucide-react';
+import { Building2, CheckCircle2, LogOut, ShieldCheck, Store } from 'lucide-react';
 import { changeAppLanguage } from '../../i18n';
+import { useAuthOptional } from '../auth/useAuth';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +10,7 @@ import { useAppMode } from './useAppMode';
 
 export function ModeChooserScreen() {
   const { t, i18n } = useTranslation();
+  const auth = useAuthOptional();
   const { hasExistingCompanies, selectMode } = useAppMode();
   const [highlighted, setHighlighted] = useState<'company' | 'simple'>(() =>
     hasExistingCompanies ? 'company' : 'simple'
@@ -56,6 +58,19 @@ export function ModeChooserScreen() {
               EN
             </button>
           </div>
+          {auth?.session && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-[44px]"
+              onClick={auth.signOut}
+              data-testid="mode-signout-btn"
+            >
+              <LogOut className="mr-1.5 size-4" aria-hidden="true" />
+              <span>{t('auth.signOutBtn')}</span>
+            </Button>
+          )}
         </header>
 
         {/* Main Prompt Heading */}

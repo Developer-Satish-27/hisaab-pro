@@ -7,12 +7,14 @@ import {
   Building2,
   Keyboard,
   Lock,
+  LogOut,
   Moon,
   Sun,
   Wifi,
   WifiOff,
 } from 'lucide-react';
 import { useCompany } from '../../features/company/useCompany';
+import { useAuthOptional } from '../../features/auth/useAuth';
 import { useAppModeOptional } from '../../features/mode/useAppMode';
 import { useAppLockOptional } from '../../features/security/useAppLock';
 import { useEntitlement } from '../../license/useEntitlement';
@@ -26,6 +28,7 @@ export function Header() {
   const { theme, toggleTheme } = useTheme();
   const { toggleHelp } = useShortcuts();
   const { activeCompany, openWizard } = useCompany();
+  const auth = useAuthOptional();
   const appMode = useAppModeOptional();
   const appLock = useAppLockOptional();
   const { isPremium } = useEntitlement();
@@ -176,6 +179,19 @@ export function Header() {
           <Keyboard size={18} aria-hidden="true" />
           <span className="header-shortcuts-label">{t('header.shortcutsHelp')}</span>
         </button>
+
+        {auth?.session && (
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={auth.signOut}
+            aria-label={t('auth.signOutBtn')}
+            title={t('auth.signedInAs', { name: auth.session.fullName })}
+            data-testid="header-signout-btn"
+          >
+            <LogOut size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </header>
   );

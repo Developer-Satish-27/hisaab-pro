@@ -1,0 +1,251 @@
+.auth-gate-shell {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+
+.auth-split-card {
+  position: relative;
+  width: 100%;
+  max-width: 880px;
+  border-radius: 18px;
+  background: var(--bg-surface);
+  border: 1.5px solid color-mix(in srgb, var(--accent-primary) 65%, transparent);
+  box-shadow:
+    0 0 38px color-mix(in srgb, var(--accent-primary) 24%, transparent),
+    var(--shadow-md);
+  overflow: hidden;
+}
+
+/* Underline input matching reference card geometry, styled with HisaabPro theme tokens */
+.auth-line-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.auth-line-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: color 220ms ease;
+}
+
+.auth-line-field:focus-within .auth-line-label {
+  color: var(--accent-primary);
+}
+
+.auth-line-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-bottom: 2px solid var(--border-strong);
+  transition: border-color 240ms ease;
+}
+
+.auth-line-field:focus-within .auth-line-input-wrap {
+  border-bottom-color: var(--accent-primary);
+}
+
+.auth-line-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 36px 8px 2px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  outline: none;
+  border: none;
+}
+
+.auth-line-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+.auth-cta-pill {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 80%, #fbbf24);
+  background: linear-gradient(
+    90deg,
+    var(--accent-primary) 0%,
+    var(--accent-primary-hover) 70%,
+    color-mix(in srgb, var(--accent-primary) 78%, var(--accent-gold)) 100%
+  );
+  color: var(--accent-primary-text);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent-primary) 28%, transparent);
+  transition:
+    transform 180ms ease,
+    box-shadow 220ms ease,
+    filter 220ms ease;
+}
+
+.auth-cta-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent-primary) 36%, transparent);
+}
+
+.auth-cta-pill:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.auth-cta-pill:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.auth-book-panel-bg {
+  background: linear-gradient(
+    142deg,
+    #082919 0%,
+    #0f5132 48%,
+    #187046 82%,
+    color-mix(in srgb, #0f5132 70%, #b45309) 100%
+  );
+}
+
+/* Mobile stacked transition */
+@media (max-width: 767px) {
+  .auth-forms-track {
+    position: relative;
+  }
+
+  .auth-form-panel {
+    padding: 24px 20px 28px;
+    transition:
+      opacity 360ms ease,
+      transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .auth-form-panel.is-hidden-mobile {
+    display: none;
+  }
+
+  .auth-mobile-book-banner {
+    padding: 16px 12px 10px;
+    border-bottom: 2px solid rgba(251, 191, 36, 0.45);
+  }
+
+  .auth-mobile-book-banner .bahi-book-stage {
+    min-height: 175px;
+    transform: scale(0.84);
+    margin-block: -12px;
+  }
+}
+
+/* Desktop split-card with smooth sliding diagonal book wedge */
+@media (min-width: 768px) {
+  .auth-mobile-book-banner {
+    display: none;
+  }
+
+  .auth-split-card {
+    height: 540px;
+  }
+
+  .auth-forms-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .auth-form-panel {
+    position: absolute;
+    top: 0;
+    width: 50%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 36px 42px;
+    transition:
+      transform 640ms cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 460ms ease;
+    will-change: transform, opacity;
+  }
+
+  .auth-form-panel.is-login-panel {
+    left: 0;
+    z-index: 5;
+  }
+
+  .auth-form-panel.is-signup-panel {
+    right: 0;
+    z-index: 5;
+  }
+
+  .auth-split-card:not(.is-signup) .auth-form-panel.is-login-panel {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  .auth-split-card:not(.is-signup) .auth-form-panel.is-signup-panel {
+    opacity: 0;
+    transform: translateX(48px);
+    pointer-events: none;
+  }
+
+  .auth-split-card.is-signup .auth-form-panel.is-login-panel {
+    opacity: 0;
+    transform: translateX(-48px);
+    pointer-events: none;
+  }
+
+  .auth-split-card.is-signup .auth-form-panel.is-signup-panel {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  .auth-showcase-wedge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 55%;
+    height: 100%;
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 32px;
+    transition:
+      transform 680ms cubic-bezier(0.65, 0, 0.35, 1),
+      clip-path 680ms cubic-bezier(0.65, 0, 0.35, 1);
+    will-change: transform, clip-path;
+  }
+
+  /* Login active -> Book Showcase sits smoothly on Right with diagonal edge */
+  .auth-split-card:not(.is-signup) .auth-showcase-wedge {
+    transform: translateX(81.82%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 16% 100%);
+    padding-left: 56px;
+  }
+
+  /* Sign Up active -> Book Showcase glides smoothly to Left with mirrored diagonal edge */
+  .auth-split-card.is-signup .auth-showcase-wedge {
+    transform: translateX(0%);
+    clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
+    padding-right: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-showcase-wedge,
+  .auth-form-panel,
+  .auth-cta-pill {
+    transition-duration: 120ms !important;
+  }
+}
