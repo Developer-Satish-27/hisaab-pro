@@ -1516,10 +1516,25 @@ test.describe('Pre-App AuthGate — Sliding Sign In / Sign Up & Animated Book', 
     await page.getByTestId('auth-login-submit').click();
     await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
 
-    // Mobile 360px zero overflow on AuthGateScreen
+    // Mobile 360px: desktop showcase text is hidden, form lives on the 3D flipping book, zero overflow
     await page.getByTestId('mode-signout-btn').click();
     await page.setViewportSize({ width: 360, height: 780 });
     await expect(page.getByTestId('auth-gate-screen')).toBeVisible();
+    await expect(page.getByTestId('auth-book-panel')).toBeHidden();
+
+    const mobileTrack = page.getByTestId('auth-forms-track');
+    const transformStyle = await mobileTrack.evaluate((el) => getComputedStyle(el).transformStyle);
+    expect(transformStyle).toBe('preserve-3d');
+
+    await page.getByTestId('auth-switch-to-signup').click();
+    await page.waitForTimeout(800);
+    const flippedMatrix = await mobileTrack.evaluate((el) => getComputedStyle(el).transform);
+    expect(flippedMatrix).toContain('matrix3d');
+
+    await page.getByTestId('auth-switch-to-login').click();
+    await page.waitForTimeout(800);
+    await expect(page.getByTestId('auth-split-card')).not.toHaveClass(/is-signup/);
+
     const mobileOverflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,

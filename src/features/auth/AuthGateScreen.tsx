@@ -215,12 +215,7 @@ export function AuthGateScreen() {
         data-testid="auth-split-card"
         data-auth-view={isSignUp ? 'signup' : 'login'}
       >
-        {/* Mobile Animated Book Header */}
-        <div className="auth-mobile-book-banner auth-book-panel-bg">
-          <AnimatedBahiBookShowcase />
-        </div>
-
-        {/* Desktop Sliding Diagonal Showcase Panel with Animated Starting Book */}
+        {/* Desktop Sliding Diagonal Showcase Panel with Animated Starting Book (hidden on mobile) */}
         <aside
           className="auth-showcase-wedge auth-book-panel-bg hidden md:flex"
           data-testid="auth-book-panel"
@@ -229,24 +224,27 @@ export function AuthGateScreen() {
           <AnimatedBahiBookShowcase />
         </aside>
 
-        <div className="auth-forms-track">
-          {/* Login Form (Left panel on Desktop) */}
+        <div className="auth-forms-track" data-testid="auth-forms-track">
+          {/* Login Form (Left panel on Desktop / Front Cover of Book on Mobile) */}
           <section
-            className={`auth-form-panel is-login-panel${isSignUp ? ' is-hidden-mobile' : ''}`}
+            className="auth-form-panel is-login-panel"
             aria-hidden={isSignUp}
             data-testid="auth-login-panel"
           >
+            <span className="auth-mobile-book-spine md:hidden" aria-hidden="true" />
+            <span className="auth-mobile-book-ribbon md:hidden" aria-hidden="true" />
+
             <div className="mb-6">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="auth-panel-title text-2xl font-bold tracking-tight">
                 {t('auth.loginHeading')}
               </h1>
-              <div className="mt-1.5 h-1 w-12 rounded-full bg-primary" aria-hidden="true" />
+              <div className="auth-panel-bar mt-1.5 h-1 w-12 rounded-full" aria-hidden="true" />
             </div>
 
             {errorKey && !isSignUp && (
               <div
                 role="alert"
-                className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+                className="auth-error-alert mb-4 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
                 data-testid="auth-error-alert"
               >
                 {t(errorKey)}
@@ -277,7 +275,7 @@ export function AuthGateScreen() {
                     data-testid="auth-login-username"
                   />
                   <User
-                    className="pointer-events-none absolute right-2 size-4 text-muted-foreground"
+                    className="auth-line-icon pointer-events-none absolute right-2 size-4"
                     aria-hidden="true"
                   />
                 </div>
@@ -309,7 +307,7 @@ export function AuthGateScreen() {
                     disabled={isSignUp}
                     tabIndex={isSignUp ? -1 : 0}
                     aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-8 flex min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground hover:text-foreground"
+                    className="auth-line-icon absolute right-8 flex min-h-[36px] min-w-[36px] items-center justify-center"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="size-4" aria-hidden="true" />
@@ -318,7 +316,7 @@ export function AuthGateScreen() {
                     )}
                   </button>
                   <Lock
-                    className="pointer-events-none absolute right-2 size-4 text-muted-foreground"
+                    className="auth-line-icon pointer-events-none absolute right-2 size-4"
                     aria-hidden="true"
                   />
                 </div>
@@ -337,7 +335,7 @@ export function AuthGateScreen() {
               </div>
             </form>
 
-            <p className="mt-5 text-center text-xs text-muted-foreground">
+            <p className="auth-switch-row mt-5 text-center text-xs">
               {t('auth.noAccountPrompt')}{' '}
               <button
                 type="button"
@@ -346,7 +344,7 @@ export function AuthGateScreen() {
                 onClick={() => {
                   switchTo('signup');
                 }}
-                className="min-h-[36px] cursor-pointer px-1.5 font-bold text-primary underline-offset-4 hover:underline"
+                className="auth-switch-btn min-h-[36px] cursor-pointer px-1.5 font-bold underline-offset-4 hover:underline"
                 data-testid="auth-switch-to-signup"
               >
                 {t('auth.switchToSignUp')}
@@ -354,23 +352,26 @@ export function AuthGateScreen() {
             </p>
           </section>
 
-          {/* Sign Up Form (Right panel on Desktop — slides into focus when Sign Up clicked) */}
+          {/* Sign Up Form (Right panel on Desktop / Back Cover of Book on Mobile) */}
           <section
-            className={`auth-form-panel is-signup-panel${!isSignUp ? ' is-hidden-mobile' : ''}`}
+            className="auth-form-panel is-signup-panel"
             aria-hidden={!isSignUp}
             data-testid="auth-signup-panel"
           >
+            <span className="auth-mobile-book-spine md:hidden" aria-hidden="true" />
+            <span className="auth-mobile-book-ribbon md:hidden" aria-hidden="true" />
+
             <div className="mb-5">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="auth-panel-title text-2xl font-bold tracking-tight">
                 {t('auth.signupHeading')}
               </h1>
-              <div className="mt-1.5 h-1 w-12 rounded-full bg-primary" aria-hidden="true" />
+              <div className="auth-panel-bar mt-1.5 h-1 w-12 rounded-full" aria-hidden="true" />
             </div>
 
             {errorKey && isSignUp && (
               <div
                 role="alert"
-                className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+                className="auth-error-alert mb-4 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
                 data-testid="auth-error-alert"
               >
                 {t(errorKey)}
@@ -401,7 +402,7 @@ export function AuthGateScreen() {
                     data-testid="auth-signup-fullname"
                   />
                   <Building2
-                    className="pointer-events-none absolute right-2 size-4 text-muted-foreground"
+                    className="auth-line-icon pointer-events-none absolute right-2 size-4"
                     aria-hidden="true"
                   />
                 </div>
@@ -426,7 +427,7 @@ export function AuthGateScreen() {
                     data-testid="auth-signup-username"
                   />
                   <User
-                    className="pointer-events-none absolute right-2 size-4 text-muted-foreground"
+                    className="auth-line-icon pointer-events-none absolute right-2 size-4"
                     aria-hidden="true"
                   />
                 </div>
@@ -458,7 +459,7 @@ export function AuthGateScreen() {
                     disabled={!isSignUp}
                     tabIndex={!isSignUp ? -1 : 0}
                     aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-8 flex min-h-[36px] min-w-[36px] items-center justify-center text-muted-foreground hover:text-foreground"
+                    className="auth-line-icon absolute right-8 flex min-h-[36px] min-w-[36px] items-center justify-center"
                   >
                     {showSignupPassword ? (
                       <EyeOff className="size-4" aria-hidden="true" />
@@ -467,7 +468,7 @@ export function AuthGateScreen() {
                     )}
                   </button>
                   <Lock
-                    className="pointer-events-none absolute right-2 size-4 text-muted-foreground"
+                    className="auth-line-icon pointer-events-none absolute right-2 size-4"
                     aria-hidden="true"
                   />
                 </div>
@@ -486,7 +487,7 @@ export function AuthGateScreen() {
               </div>
             </form>
 
-            <p className="mt-4 text-center text-xs text-muted-foreground">
+            <p className="auth-switch-row mt-4 text-center text-xs">
               {t('auth.haveAccountPrompt')}{' '}
               <button
                 type="button"
@@ -495,7 +496,7 @@ export function AuthGateScreen() {
                 onClick={() => {
                   switchTo('login');
                 }}
-                className="min-h-[36px] cursor-pointer px-1.5 font-bold text-primary underline-offset-4 hover:underline"
+                className="auth-switch-btn min-h-[36px] cursor-pointer px-1.5 font-bold underline-offset-4 hover:underline"
                 data-testid="auth-switch-to-login"
               >
                 {t('auth.switchToLogin')}
