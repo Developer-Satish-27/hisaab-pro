@@ -1532,5 +1532,26 @@
       "accountExists": "इस जानकारी से खाता पहले से मौजूद है — कृपया Login करें।",
       "invalidCredentials": "खाता नहीं मिला या पासवर्ड गलत है। कृपया दोबारा जाँचें या Sign Up करें।"
     }
+  },
+  "assistant": {
+    "fabLabel": "AI साथी",
+    "openAria": "AI सहायक खोलें",
+    "title": "HisaabPro AI साथी",
+    "modeOffline": "ऑफ़लाइन ऐप + अकाउंटिंग विशेषज्ञ",
+    "modeHybrid": "ऑफ़लाइन + लाइव Gemini AI",
+    "apiKeyToggle": "वैकल्पिक Gemini कुंजी",
+    "apiKeyHeading": "लाइव AI कुंजी (वैकल्पिक)",
+    "apiKeyDesc": "बिना कुंजी ऑफ़लाइन चलता है। ऑनलाइन अतिरिक्त उत्तर के लिए Gemini कुंजी जोड़ें:",
+    "clearChat": "चैट साफ़ करें",
+    "welcome": "ऐप मदद (बैकअप, ट्रायल बैलेंस, बैंक PDF, सिंक, बिल) या कोई भी Dr/Cr, GST व TDS सवाल पूछें!",
+    "inputPlaceholder": "ऐप मदद, Dr/Cr, GST या TDS पूछें...",
+    "sendBtn": "भेजें",
+    "prompts": {
+      "trialBalance": "ट्रायल बैलेंस मेल नहीं खाता?",
+      "gstCalc": "18% GST on 10000",
+      "journalRent": "किराया भुगतान एंट्री",
+      "backupSync": "बैकअप और 3-डिवाइस सिंक",
+      "tdsRates": "TDS दरें (194C / 194J)"
+    }
   }
 }

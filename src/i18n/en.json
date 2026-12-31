@@ -1532,5 +1532,26 @@
       "accountExists": "An account with this detail already exists. Please Login.",
       "invalidCredentials": "Account not found or password incorrect. Try again or Sign Up."
     }
+  },
+  "assistant": {
+    "fabLabel": "AI Help",
+    "openAria": "Open AI Assistant",
+    "title": "HisaabPro AI Assistant",
+    "modeOffline": "Offline App + Accounting Expert",
+    "modeHybrid": "Offline + Live Gemini AI",
+    "apiKeyToggle": "Optional Gemini API Key",
+    "apiKeyHeading": "Live AI Key (Optional)",
+    "apiKeyDesc": "Works offline without a key. Add Gemini API key for extra online answers:",
+    "clearChat": "Clear chat",
+    "welcome": "Ask any HisaabPro issue (Backup, Trial Balance, Bank PDF, Sync, Bills) or any Dr/Cr, GST, or TDS question!",
+    "inputPlaceholder": "Ask app help, Dr/Cr, GST or TDS...",
+    "sendBtn": "Send",
+    "prompts": {
+      "trialBalance": "Trial Balance mismatch?",
+      "gstCalc": "18% GST on 10000",
+      "journalRent": "Rent paid journal entry",
+      "backupSync": "Backup & 3-Device Sync",
+      "tdsRates": "TDS rates (194C / 194J)"
+    }
   }
 }

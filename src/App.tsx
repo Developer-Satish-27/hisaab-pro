@@ -114,6 +114,9 @@ const ModeChooserScreen = lazy(() =>
 const AuthGateScreen = lazy(() =>
   import('./features/auth/AuthGateScreen').then((m) => ({ default: m.AuthGateScreen }))
 );
+const AiAssistantWidget = lazy(() =>
+  import('./features/assistant/AiAssistantWidget').then((m) => ({ default: m.AiAssistantWidget }))
+);
 const SimpleModeShell = lazy(() =>
   import('./features/simple/SimpleModeShell').then((m) => ({ default: m.SimpleModeShell }))
 );
@@ -258,17 +261,27 @@ function RootModeRouter() {
 
   if (appMode === null) {
     return (
-      <Suspense fallback={<RouteLoadingFallback />}>
-        <ModeChooserScreen />
-      </Suspense>
+      <>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <ModeChooserScreen />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AiAssistantWidget />
+        </Suspense>
+      </>
     );
   }
 
   if (appMode === 'simple') {
     return (
-      <Suspense fallback={<RouteLoadingFallback />}>
-        <SimpleModeShell />
-      </Suspense>
+      <>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <SimpleModeShell />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AiAssistantWidget />
+        </Suspense>
+      </>
     );
   }
 
@@ -276,6 +289,9 @@ function RootModeRouter() {
     <>
       <AppRoutes />
       <AppLockOverlay />
+      <Suspense fallback={null}>
+        <AiAssistantWidget />
+      </Suspense>
     </>
   );
 }

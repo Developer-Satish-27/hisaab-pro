@@ -1582,3 +1582,80 @@ test.describe('Pre-App AuthGate — Sliding Sign In / Sign Up & Animated Book', 
     expect(mobileOverflow.scrollWidth).toBeLessThanOrEqual(mobileOverflow.innerWidth);
   });
 });
+
+test.describe('HisaabPro AI Saathi Assistant', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!window.localStorage.getItem('hisaabpro.auth.session')) {
+        window.localStorage.setItem(
+          'hisaabpro.auth.session',
+          JSON.stringify({
+            userId: 'e2e-ai-user',
+            username: 'ai_tester',
+            fullName: 'AI Assistant Shop',
+            signedInAt: '2026-12-31T00:00:00.000Z',
+          })
+        );
+      }
+      if (!window.localStorage.getItem('hisaabpro.appMode')) {
+        window.localStorage.setItem('hisaabpro.appMode', 'company');
+      }
+    });
+  });
+
+  test('solves GST calculations, app navigation issues, and fits cleanly on desktop & 360px mobile', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    const fab = page.getByTestId('ai-assistant-fab');
+    await expect(fab).toBeVisible();
+    await fab.click();
+
+    const panel = page.getByTestId('ai-assistant-panel');
+    await expect(panel).toBeVisible();
+
+    // 1. App problem quick chip (shown on initial screen) with clickable navigation button
+    await page.getByTestId('ai-chip-trialBalance').click();
+    const replies = page.getByTestId('ai-assistant-reply');
+    await expect(replies.first()).toContainText(/Trial Balance/i);
+    await replies
+      .first()
+      .getByRole('button', { name: /Open Trial Balance/i })
+      .click();
+    await expect(panel).toBeHidden();
+    await expect(page).toHaveURL(/\/reports\/trial-balance/);
+
+    // 2. Live integer-paise GST calculation via composer input
+    await fab.click();
+    await expect(panel).toBeVisible();
+    await page.getByTestId('ai-assistant-input').fill('18% GST on 10000');
+    await page.getByTestId('ai-assistant-send').click();
+    await expect(page.getByTestId('ai-assistant-reply').nth(1)).toContainText('11,800.00');
+    await page.getByTestId('ai-assistant-close').click();
+    await expect(panel).toBeHidden();
+
+    // 3. Mobile 360px layout: zero horizontal overflow and no overlap with right mobile-fab
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect(fab).toBeVisible();
+    const fabBox = await fab.boundingBox();
+    expect(fabBox).not.toBeNull();
+    const mobileNewFab = page.locator('.mobile-fab');
+    if (await mobileNewFab.isVisible()) {
+      const rightFabBox = await mobileNewFab.boundingBox();
+      expect(rightFabBox).not.toBeNull();
+      if (fabBox && rightFabBox) {
+        expect(fabBox.x + fabBox.width).toBeLessThan(rightFabBox.x);
+      }
+    }
+
+    await fab.click();
+    await expect(panel).toBeVisible();
+    const mobileOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(mobileOverflow.scrollWidth).toBeLessThanOrEqual(mobileOverflow.innerWidth);
+  });
+});
