@@ -132,10 +132,7 @@ export function DesktopSidebar() {
         </div>
       )}
 
-      <div className="sidebar-footer">
-        <p style={{ margin: 0 }}>{t('app.footerHint')}</p>
-        <p style={{ margin: '0.25rem 0 0', opacity: 0.8 }}>{t('shortcuts.quickHint')}</p>
-      </div>
+      <div className="sidebar-keyboard-hint">{t('nav.keyboardHint')}</div>
     </aside>
   );
 }

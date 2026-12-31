@@ -240,12 +240,14 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await page.getByTestId('applock-secret-input').fill('2580');
     await page.getByTestId('applock-confirm-input').fill('2580');
     await page.getByTestId('applock-enable-btn').click();
+    await expect(page.getByTestId('applock-lock-now-btn')).toBeVisible();
     await page.getByTestId('applock-lock-now-btn').click();
     await expect(page.getByTestId('app-lock-screen')).toBeVisible();
     await page.getByTestId('app-lock-unlock-input').fill('2580');
     await page.getByTestId('app-lock-unlock-btn').click();
     await expect(page.getByTestId('app-lock-screen')).toBeHidden();
     await page.getByTestId('applock-disable-btn').click();
+    await expect(page.getByTestId('applock-disable-btn')).toBeHidden();
 
     await page.goto('/utilities/backup');
     await page.getByTestId('backup-passphrase-input').fill('Backup@2026');
