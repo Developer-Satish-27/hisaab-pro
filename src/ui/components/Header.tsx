@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,6 +10,7 @@ import {
   LogOut,
   Moon,
   Sun,
+  User,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -22,6 +23,10 @@ import { changeAppLanguage } from '../../i18n';
 import { useTheme } from '../theme/useTheme';
 import { useShortcuts } from '../shortcuts';
 
+const LazyProfileModal = lazy(() =>
+  import('../../features/auth/ProfileModal').then((m) => ({ default: m.ProfileModal }))
+);
+
 export function Header() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -32,6 +37,7 @@ export function Header() {
   const appMode = useAppModeOptional();
   const appLock = useAppLockOptional();
   const { isPremium } = useEntitlement();
+  const [profileOpen, setProfileOpen] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -181,18 +187,52 @@ export function Header() {
         </button>
 
         {auth?.session && (
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={auth.signOut}
-            aria-label={t('auth.signOutBtn')}
-            title={t('auth.signedInAs', { name: auth.session.fullName })}
-            data-testid="header-signout-btn"
-          >
-            <LogOut size={16} aria-hidden="true" />
-          </button>
+          <>
+            <button
+              type="button"
+              className="icon-btn gap-1.5"
+              onClick={() => {
+                setProfileOpen(true);
+              }}
+              aria-label={t('auth.profileTitle')}
+              data-testid="header-profile-btn"
+            >
+              {auth.session.avatarDataUrl ? (
+                <img
+                  src={auth.session.avatarDataUrl}
+                  alt={auth.session.fullName}
+                  className="size-5 rounded-full object-cover"
+                />
+              ) : (
+                <User size={15} aria-hidden="true" />
+              )}
+              <span className="max-w-[96px] truncate text-xs font-semibold">
+                {auth.session.fullName}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={auth.signOut}
+              aria-label={t('auth.signOutBtn')}
+              title={t('auth.signedInAs', { name: auth.session.fullName })}
+              data-testid="header-signout-btn"
+            >
+              <LogOut size={16} aria-hidden="true" />
+            </button>
+          </>
         )}
       </div>
+
+      {profileOpen && (
+        <Suspense fallback={null}>
+          <LazyProfileModal
+            onClose={() => {
+              setProfileOpen(false);
+            }}
+          />
+        </Suspense>
+      )}
     </header>
   );
 }

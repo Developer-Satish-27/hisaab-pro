@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isSimpleModeEnabled } from '../../core/featureFlags';
 import {
   clearStoredAppMode,
@@ -8,11 +8,13 @@ import {
   type AppMode,
 } from '../../data/preferences';
 import { changeAppLanguage } from '../../i18n';
+import { useAuthOptional } from '../auth/useAuth';
 import { useCompany } from '../company/useCompany';
 import { AppModeContext, type AppModeContextValue } from './useAppMode';
 
 export function AppModeProvider({ children }: { children: ReactNode }) {
   const { companies } = useCompany();
+  const auth = useAuthOptional();
   const simpleModeEnabled = isSimpleModeEnabled();
 
   const [appMode, setAppMode] = useState<AppMode | null>(() => {
@@ -34,6 +36,21 @@ export function AppModeProvider({ children }: { children: ReactNode }) {
     clearStoredAppMode();
     setAppMode(null);
   }, [simpleModeEnabled]);
+
+  const prevSignedInAtRef = useRef<string | undefined>(auth?.session?.signedInAt);
+  useEffect(() => {
+    const nextSession = auth?.session;
+    if (!nextSession) {
+      prevSignedInAtRef.current = undefined;
+      return;
+    }
+    if (prevSignedInAtRef.current !== nextSession.signedInAt) {
+      prevSignedInAtRef.current = nextSession.signedInAt;
+      if (nextSession.defaultMode && simpleModeEnabled) {
+        selectMode(nextSession.defaultMode);
+      }
+    }
+  }, [auth?.session, selectMode, simpleModeEnabled]);
 
   const value = useMemo<AppModeContextValue>(
     () => ({

@@ -15,6 +15,7 @@ import {
   Sparkles,
   Store,
   Trash2,
+  User,
   Wallet,
 } from 'lucide-react';
 import { formatDisplayDate } from '../../core/dates';
@@ -47,6 +48,10 @@ const LazySimpleManualPage = lazy(async () => {
   return { default: m.SimpleManualPage };
 });
 
+const LazyProfileModal = lazy(() =>
+  import('../auth/ProfileModal').then((m) => ({ default: m.ProfileModal }))
+);
+
 export type SimpleSubView =
   'home' | 'sale' | 'purchase' | 'receipt' | 'payment' | 'cashbook' | 'items' | 'bank' | 'manual';
 
@@ -61,6 +66,7 @@ export function SimpleModeShell() {
   const [banner, setBanner] = useState<string | null>(null);
   const [tourStep, setTourStep] = useState<number>(1);
   const [busyDemo, setBusyDemo] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const reload = useCallback(async () => {
     const next = await loadSimpleWorkspaceSnapshot();
@@ -180,19 +186,54 @@ export function SimpleModeShell() {
               <span>{t('modeChooser.changeModeBtn')}</span>
             </Button>
             {auth?.session && (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-[44px] px-3"
-                onClick={auth.signOut}
-                aria-label={t('auth.signOutBtn')}
-                data-testid="simple-signout-btn"
-              >
-                <LogOut className="size-4" aria-hidden="true" />
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-[44px] gap-1.5 px-3"
+                  onClick={() => {
+                    setProfileOpen(true);
+                  }}
+                  aria-label={t('auth.profileTitle')}
+                  data-testid="simple-profile-btn"
+                >
+                  {auth.session.avatarDataUrl ? (
+                    <img
+                      src={auth.session.avatarDataUrl}
+                      alt={auth.session.fullName}
+                      className="size-5 rounded-full object-cover"
+                    />
+                  ) : (
+                    <User className="size-4" aria-hidden="true" />
+                  )}
+                  <span className="max-w-[90px] truncate text-xs font-semibold">
+                    {auth.session.fullName}
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-[44px] px-3"
+                  onClick={auth.signOut}
+                  aria-label={t('auth.signOutBtn')}
+                  data-testid="simple-signout-btn"
+                >
+                  <LogOut className="size-4" aria-hidden="true" />
+                </Button>
+              </>
             )}
           </div>
         </header>
+
+        {profileOpen && (
+          <Suspense fallback={null}>
+            <LazyProfileModal
+              onClose={() => {
+                setProfileOpen(false);
+              }}
+            />
+          </Suspense>
+        )}
 
         {banner && (
           <div

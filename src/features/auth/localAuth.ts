@@ -1,25 +1,58 @@
-export interface AuthSession {
-  readonly userId: string;
-  readonly username: string;
-  readonly fullName: string;
-  readonly signedInAt: string;
-}
+import { setStoredAppMode } from '../../data/preferences';
+import {
+  AUTH_USERS_KEY,
+  clearStoredAuthSession,
+  getStoredAuthSession,
+  setStoredAuthSession,
+  type AuthSession,
+  type UserDefaultMode,
+} from './authSession';
+
+export {
+  clearStoredAuthSession,
+  getStoredAuthSession,
+  setStoredAuthSession,
+  type AuthSession,
+  type UserDefaultMode,
+};
 
 interface StoredLocalUser {
   readonly userId: string;
   readonly username: string;
   readonly usernameKey: string;
   readonly fullName: string;
+  readonly mobile?: string;
+  readonly email?: string;
+  readonly emailKey?: string;
+  readonly mobileVerified?: boolean;
+  readonly emailVerified?: boolean;
+  readonly defaultMode?: UserDefaultMode;
+  readonly avatarDataUrl?: string;
   readonly saltHex: string;
   readonly passwordHash: string;
   readonly createdAt: string;
 }
 
-const AUTH_USERS_KEY = 'hisaabpro.auth.users';
-const AUTH_SESSION_KEY = 'hisaabpro.auth.session';
+export interface SignUpOtpChallenge {
+  readonly mobile: string;
+  readonly email: string;
+  readonly mobileOtp: string;
+  readonly emailOtp: string;
+}
 
 function normalizeKey(value: string): string {
   return value.trim().toLowerCase();
+}
+
+export function normalizeIndianMobile(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return digits.slice(1);
+  }
+  return digits;
 }
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -35,6 +68,16 @@ function generateSaltHex(): string {
   return `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 14)}`;
 }
 
+function generateOtp6(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    const n = (buf[0] ?? 0) % 900000;
+    return String(100000 + n);
+  }
+  return String(100000 + Math.floor(Math.random() * 900000));
+}
+
 function generateUserId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -42,10 +85,6 @@ function generateUserId(): string {
   return `usr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/**
- * Hashes password with salt via WebCrypto SHA-256 when available, or a deterministic
- * salted mixing fallback on non-HTTPS local previews where subtle crypto is omitted.
- */
 async function hashSaltedPassword(saltHex: string, password: string): Promise<string> {
   const material = `${saltHex}:${password}`;
   const isSecure =
@@ -90,42 +129,7 @@ function saveUsers(users: readonly StoredLocalUser[]): void {
   try {
     window.localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
   } catch {
-    // Ignore storage quota / iframe restrictions cleanly
-  }
-}
-
-export function getStoredAuthSession(): AuthSession | null {
-  try {
-    const raw = window.localStorage.getItem(AUTH_SESSION_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      typeof (parsed as AuthSession).userId === 'string' &&
-      typeof (parsed as AuthSession).username === 'string'
-    ) {
-      return parsed as AuthSession;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-export function setStoredAuthSession(session: AuthSession): void {
-  try {
-    window.localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
-  } catch {
-    // Ignore restricted storage cleanly
-  }
-}
-
-export function clearStoredAuthSession(): void {
-  try {
-    window.localStorage.removeItem(AUTH_SESSION_KEY);
-  } catch {
-    // Ignore restricted storage cleanly
+    // Ignore storage quota restrictions cleanly
   }
 }
 
@@ -133,54 +137,149 @@ export function hasRegisteredLocalAccounts(): boolean {
   return loadUsers().length > 0;
 }
 
-export async function registerLocalAccount(input: {
+export function isValidUsernameFormat(candidate: string): boolean {
+  return /^[a-zA-Z0-9_.]{3,24}$/.test(candidate.trim());
+}
+
+export function isUsernameAvailable(candidate: string, excludeUserId?: string): boolean {
+  const clean = candidate.trim();
+  if (!isValidUsernameFormat(clean)) return false;
+  const key = normalizeKey(clean);
+  return !loadUsers().some((u) => u.userId !== excludeUserId && u.usernameKey === key);
+}
+
+export function generateUniqueUsername(fullName: string, excludeUserId?: string): string {
+  const asciiSlug = fullName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 14);
+  const base = asciiSlug.length >= 3 ? asciiSlug : 'hisaab_user';
+
+  for (let attempt = 0; attempt < 25; attempt += 1) {
+    const suffixNum =
+      typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function'
+        ? ((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 900) + 100
+        : Math.floor(100 + Math.random() * 900);
+    const candidate = `${base}_${String(suffixNum)}`;
+    if (isUsernameAvailable(candidate, excludeUserId)) {
+      return candidate;
+    }
+  }
+  return `${base}_${String(Date.now()).slice(-4)}`;
+}
+
+export function startSignUpVerification(input: {
   readonly fullName: string;
-  readonly username: string;
+  readonly mobile: string;
+  readonly email: string;
   readonly password: string;
-}): Promise<AuthSession> {
+}): SignUpOtpChallenge {
   const fullName = input.fullName.trim();
-  const username = input.username.trim();
-  const password = input.password;
+  const cleanMobile = normalizeIndianMobile(input.mobile);
+  const cleanEmail = input.email.trim();
+  const emailKey = normalizeKey(cleanEmail);
 
   if (!fullName) {
     throw new Error('AUTH_NAME_REQUIRED');
   }
-  if (username.length < 3) {
-    throw new Error('AUTH_USERNAME_TOO_SHORT');
+  if (!/^\d{10}$/.test(cleanMobile)) {
+    throw new Error('AUTH_MOBILE_INVALID');
   }
-  if (password.length < 4) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('AUTH_EMAIL_INVALID');
+  }
+  if (input.password.length < 4) {
     throw new Error('AUTH_PASSWORD_TOO_SHORT');
   }
 
-  const key = normalizeKey(username);
+  const users = loadUsers();
+  if (users.some((u) => u.mobile && normalizeIndianMobile(u.mobile) === cleanMobile)) {
+    throw new Error('AUTH_MOBILE_EXISTS');
+  }
+  if (users.some((u) => u.emailKey === emailKey)) {
+    throw new Error('AUTH_EMAIL_EXISTS');
+  }
+
+  return {
+    mobile: cleanMobile,
+    email: cleanEmail,
+    mobileOtp: generateOtp6(),
+    emailOtp: generateOtp6(),
+  };
+}
+
+function toAuthSession(user: StoredLocalUser, signedInAt: string): AuthSession {
+  return {
+    userId: user.userId,
+    username: user.username,
+    fullName: user.fullName,
+    mobile: user.mobile,
+    email: user.email,
+    mobileVerified: user.mobileVerified,
+    emailVerified: user.emailVerified,
+    defaultMode: user.defaultMode,
+    avatarDataUrl: user.avatarDataUrl,
+    signedInAt,
+  };
+}
+
+export async function completeSignUpAccount(input: {
+  readonly fullName: string;
+  readonly mobile: string;
+  readonly email: string;
+  readonly password: string;
+  readonly username: string;
+  readonly defaultMode: UserDefaultMode;
+}): Promise<AuthSession> {
+  const fullName = input.fullName.trim();
+  const cleanMobile = normalizeIndianMobile(input.mobile);
+  const cleanEmail = input.email.trim();
+  const emailKey = normalizeKey(cleanEmail);
+  const cleanUsername = input.username.trim();
+  const usernameKey = normalizeKey(cleanUsername);
+
+  if (!fullName) throw new Error('AUTH_NAME_REQUIRED');
+  if (!/^\d{10}$/.test(cleanMobile)) throw new Error('AUTH_MOBILE_INVALID');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error('AUTH_EMAIL_INVALID');
+  if (input.password.length < 4) throw new Error('AUTH_PASSWORD_TOO_SHORT');
+  if (!isValidUsernameFormat(cleanUsername)) throw new Error('AUTH_USERNAME_FORMAT');
+
   const existing = loadUsers();
-  if (existing.some((u) => u.usernameKey === key)) {
-    throw new Error('AUTH_ACCOUNT_EXISTS');
+  if (existing.some((u) => u.usernameKey === usernameKey)) {
+    throw new Error('AUTH_USERNAME_TAKEN');
+  }
+  if (existing.some((u) => u.mobile && normalizeIndianMobile(u.mobile) === cleanMobile)) {
+    throw new Error('AUTH_MOBILE_EXISTS');
+  }
+  if (existing.some((u) => u.emailKey === emailKey)) {
+    throw new Error('AUTH_EMAIL_EXISTS');
   }
 
   const saltHex = generateSaltHex();
-  const passwordHash = await hashSaltedPassword(saltHex, password);
+  const passwordHash = await hashSaltedPassword(saltHex, input.password);
   const nowIso = new Date().toISOString();
 
   const created: StoredLocalUser = {
     userId: generateUserId(),
-    username,
-    usernameKey: key,
+    username: cleanUsername,
+    usernameKey,
     fullName,
+    mobile: cleanMobile,
+    email: cleanEmail,
+    emailKey,
+    mobileVerified: true,
+    emailVerified: true,
+    defaultMode: input.defaultMode,
     saltHex,
     passwordHash,
     createdAt: nowIso,
   };
 
   saveUsers([...existing, created]);
-
-  const session: AuthSession = {
-    userId: created.userId,
-    username: created.username,
-    fullName: created.fullName,
-    signedInAt: nowIso,
-  };
+  const session = toAuthSession(created, nowIso);
   setStoredAuthSession(session);
+  setStoredAppMode(created.defaultMode ?? 'company');
   return session;
 }
 
@@ -188,18 +287,20 @@ export async function loginLocalAccount(input: {
   readonly username: string;
   readonly password: string;
 }): Promise<AuthSession> {
-  const username = input.username.trim();
+  const rawId = input.username.trim();
   const password = input.password;
-  if (!username) {
-    throw new Error('AUTH_USERNAME_REQUIRED');
-  }
-  if (!password) {
-    throw new Error('AUTH_PASSWORD_REQUIRED');
-  }
+  if (!rawId) throw new Error('AUTH_USERNAME_REQUIRED');
+  if (!password) throw new Error('AUTH_PASSWORD_REQUIRED');
 
-  const key = normalizeKey(username);
+  const key = normalizeKey(rawId);
+  const phoneKey = normalizeIndianMobile(rawId);
   const users = loadUsers();
-  const match = users.find((u) => u.usernameKey === key);
+  const match = users.find(
+    (u) =>
+      u.usernameKey === key ||
+      u.emailKey === key ||
+      (phoneKey.length === 10 && u.mobile && normalizeIndianMobile(u.mobile) === phoneKey)
+  );
   if (!match) {
     throw new Error('AUTH_INVALID_CREDENTIALS');
   }
@@ -209,12 +310,74 @@ export async function loginLocalAccount(input: {
     throw new Error('AUTH_INVALID_CREDENTIALS');
   }
 
-  const session: AuthSession = {
-    userId: match.userId,
-    username: match.username,
-    fullName: match.fullName,
-    signedInAt: new Date().toISOString(),
+  const session = toAuthSession(match, new Date().toISOString());
+  setStoredAuthSession(session);
+  if (match.defaultMode) {
+    setStoredAppMode(match.defaultMode);
+  }
+  return session;
+}
+
+export function updateLocalUserProfile(input: {
+  readonly userId: string;
+  readonly fullName: string;
+  readonly username: string;
+  readonly defaultMode?: UserDefaultMode;
+  readonly avatarDataUrl?: string | null;
+}): AuthSession {
+  const cleanName = input.fullName.trim();
+  const cleanUsername = input.username.trim();
+  const usernameKey = normalizeKey(cleanUsername);
+
+  if (!cleanName) throw new Error('AUTH_NAME_REQUIRED');
+  if (!isValidUsernameFormat(cleanUsername)) throw new Error('AUTH_USERNAME_FORMAT');
+
+  const users = loadUsers();
+  const idx = users.findIndex((u) => u.userId === input.userId);
+  const currentSession = getStoredAuthSession();
+  if (users.some((u) => u.userId !== input.userId && u.usernameKey === usernameKey)) {
+    throw new Error('AUTH_USERNAME_TAKEN');
+  }
+
+  if (idx === -1) {
+    if (!currentSession || currentSession.userId !== input.userId) {
+      throw new Error('AUTH_INVALID_CREDENTIALS');
+    }
+    const nextAvatar =
+      input.avatarDataUrl === null
+        ? undefined
+        : (input.avatarDataUrl ?? currentSession.avatarDataUrl);
+    const updatedSession: AuthSession = {
+      ...currentSession,
+      fullName: cleanName,
+      username: cleanUsername,
+      defaultMode: input.defaultMode ?? currentSession.defaultMode,
+      avatarDataUrl: nextAvatar,
+    };
+    setStoredAuthSession(updatedSession);
+    return updatedSession;
+  }
+
+  const existing = users[idx];
+  if (!existing) throw new Error('AUTH_INVALID_CREDENTIALS');
+  const nextAvatar =
+    input.avatarDataUrl === null ? undefined : (input.avatarDataUrl ?? existing.avatarDataUrl);
+  const updatedUser: StoredLocalUser = {
+    ...existing,
+    fullName: cleanName,
+    username: cleanUsername,
+    usernameKey,
+    defaultMode: input.defaultMode ?? existing.defaultMode,
+    avatarDataUrl: nextAvatar,
   };
+  const nextUsers = [...users];
+  nextUsers[idx] = updatedUser;
+  saveUsers(nextUsers);
+
+  const session = toAuthSession(
+    updatedUser,
+    currentSession?.signedInAt ?? new Date().toISOString()
+  );
   setStoredAuthSession(session);
   return session;
 }

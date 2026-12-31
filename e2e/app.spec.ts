@@ -1497,27 +1497,59 @@ test.describe('Pre-App AuthGate — Sliding Sign In / Sign Up & Animated Book', 
     const wedgeBackBox = await page.getByTestId('auth-book-panel').boundingBox();
     expect(wedgeBackBox?.x).toBeGreaterThan(loginFormBox.x);
 
-    // Switch back to Sign Up, register account -> enters ModeChooser -> reload preserves session
+    // Switch back to Sign Up -> Step 1 Details -> Step 2 Mobile+Email OTP -> Step 3 Unique Username + Default Mode
     await page.getByTestId('auth-switch-to-signup').click();
     await page.getByTestId('auth-signup-fullname').fill('Sharma Traders');
-    await page.getByTestId('auth-signup-username').fill('sharma99');
+    await page.getByTestId('auth-signup-mobile').fill('9876543210');
+    await page.getByTestId('auth-signup-email').fill('sharma@traders.in');
     await page.getByTestId('auth-signup-password').fill('secret99');
+    await page.getByTestId('auth-send-otp-btn').click();
+
+    await expect(page.getByTestId('auth-demo-otp-banner')).toBeVisible();
+    await page.getByTestId('auth-autofill-otp-btn').click();
+    await page.getByTestId('auth-verify-otp-btn').click();
+
+    await expect(page.getByTestId('auth-custom-username-input')).toBeVisible();
+    await page.getByTestId('auth-custom-username-input').fill('sharma_co');
+    await expect(page.getByTestId('auth-username-availability')).toContainText(/available/i);
+    await page.getByTestId('auth-choose-company').click();
     await page.getByTestId('auth-signup-submit').click();
 
-    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+    // Chosen default mode (Company) opens directly and survives reload
+    await expect(page.getByTestId('ctrl-dashboard-empty')).toBeVisible();
     await page.reload();
-    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+    await expect(page.getByTestId('ctrl-dashboard-empty')).toBeVisible();
 
-    // Sign Out -> returns to AuthGate -> Sign in with new account
-    await page.getByTestId('mode-signout-btn').click();
+    // Update Profile (name + photo) cleanly and verify persistence after reload
+    await page.getByTestId('header-profile-btn').click();
+    await expect(page.getByTestId('profile-modal')).toBeVisible();
+    await page.getByTestId('profile-fullname-input').fill('Sharma Group');
+    const tinyPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64'
+    );
+    await page.getByTestId('profile-avatar-input').setInputFiles({
+      name: 'avatar.png',
+      mimeType: 'image/png',
+      buffer: tinyPng,
+    });
+    await page.getByTestId('profile-save-btn').click();
+    await expect(page.getByTestId('profile-notice')).toBeVisible();
+    await page.getByTestId('profile-close-btn').click();
+    await expect(page.getByTestId('header-profile-btn')).toContainText('Sharma Group');
+    await page.reload();
+    await expect(page.getByTestId('header-profile-btn')).toContainText('Sharma Group');
+
+    // Sign Out -> Login using custom username `sharma_co` -> Company Mode opens by default
+    await page.getByTestId('header-signout-btn').click();
     await expect(page.getByTestId('auth-gate-screen')).toBeVisible();
-    await page.getByTestId('auth-login-username').fill('sharma99');
+    await page.getByTestId('auth-login-username').fill('sharma_co');
     await page.getByTestId('auth-login-password').fill('secret99');
     await page.getByTestId('auth-login-submit').click();
-    await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
+    await expect(page.getByTestId('ctrl-dashboard-empty')).toBeVisible();
 
     // Mobile 360px: desktop showcase text is hidden, form lives on the 3D flipping book, zero overflow
-    await page.getByTestId('mode-signout-btn').click();
+    await page.getByTestId('header-signout-btn').click();
     await page.setViewportSize({ width: 360, height: 780 });
     await expect(page.getByTestId('auth-gate-screen')).toBeVisible();
     await expect(page.getByTestId('auth-book-panel')).toBeHidden();
