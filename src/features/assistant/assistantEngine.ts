@@ -111,7 +111,7 @@ function tryCalculateGst(query: string, lang: AssistantLang): AssistantReply | n
       ],
       actions: [
         { label: 'All Bills खोलें', route: '/bills' },
-        { label: 'GST Summary देखें', route: '/reports/gst-summary' },
+        { label: 'Tax Settings देखें', route: '/settings' },
       ],
       disclaimer: 'कृपया GST दरें और HSN नियम अपने चार्टर्ड अकाउंटेंट (CA) से सत्यापित करें।',
       source: 'built-in',
@@ -131,7 +131,7 @@ function tryCalculateGst(query: string, lang: AssistantLang): AssistantReply | n
     ],
     actions: [
       { label: 'Open All Bills', route: '/bills' },
-      { label: 'Open GST Summary', route: '/reports/gst-summary' },
+      { label: 'Open Tax Settings', route: '/settings' },
     ],
     disclaimer: 'Please verify final GST rates & HSN rules with your Chartered Accountant (CA).',
     source: 'built-in',
@@ -202,7 +202,7 @@ function tryCalculateTds(query: string, lang: AssistantLang): AssistantReply | n
         `Cr बैंक / नकद (पार्टी को शुद्ध भुगतान): ${formatINR(netPayablePaise)}`,
         `नोट: PAN न होने पर धारा 206AA के तहत 20% TDS कटता है।`,
       ],
-      actions: [{ label: 'TDS रिपोर्ट देखें', route: '/reports/tds' }],
+      actions: [{ label: 'Tax Settings देखें', route: '/settings' }],
       disclaimer: 'TDS कटौती से पहले कृपया अपने CA से नवीनतम सीमा और दरें सत्यापित करें।',
       source: 'built-in',
     };
@@ -217,7 +217,7 @@ function tryCalculateTds(query: string, lang: AssistantLang): AssistantReply | n
       `Cr Bank / Cash (Net Payable to Party): ${formatINR(netPayablePaise)}`,
       `Rule: Without valid PAN, Section 206AA applies 20% TDS.`,
     ],
-    actions: [{ label: 'Open TDS Reports', route: '/reports/tds' }],
+    actions: [{ label: 'Open Tax Settings', route: '/settings' }],
     disclaimer: 'Disclaimer: Please verify current TDS thresholds & sections with your CA.',
     source: 'built-in',
   };
@@ -333,7 +333,7 @@ function buildSpecificJournalEntry(query: string, lang: AssistantLang): Assistan
           `Cr (जमा): ${item.cr}`,
           `${lang === 'hi' ? 'सुझावित वाउचर' : 'Voucher Type'}: ${item.voucher}`,
         ],
-        actions: [{ label: lang === 'hi' ? 'Vouchers खोलें' : 'Open Vouchers', route: '/vouchers' }],
+        actions: [{ label: lang === 'hi' ? 'All Bills खोलें' : 'Open All Bills', route: '/bills' }],
         source: 'built-in',
       };
     }
@@ -356,8 +356,8 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'ध्यान रखें: Capital और Loans/Creditors सामान्यतः Cr होते हैं; Cash, Bank, Fixed Assets और Debtors Dr होते हैं।',
             ],
             actions: [
-              { label: 'Masters खोलें', route: '/masters' },
-              { label: 'Balance Sheet देखें', route: '/reports/balance-sheet' },
+              { label: 'All Parties खोलें', route: '/parties' },
+              { label: 'All Bills देखें', route: '/bills' },
             ],
             source: 'built-in',
           }
@@ -370,8 +370,8 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'Once total Opening Dr equals total Opening Cr, the difference disappears automatically.',
             ],
             actions: [
-              { label: 'Open Masters', route: '/masters' },
-              { label: 'Open Balance Sheet', route: '/reports/balance-sheet' },
+              { label: 'Open All Parties', route: '/parties' },
+              { label: 'Open All Bills', route: '/bills' },
             ],
             source: 'built-in',
           },
@@ -399,8 +399,8 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               '3. किसी भी ग्रुप या लेजर पर क्लिक करके Voucher तक Drill-Down करें और Esc से वापस आएँ।',
             ],
             actions: [
-              { label: 'Trial Balance खोलें', route: '/reports/trial-balance' },
-              { label: 'Profit & Loss देखें', route: '/reports/profit-loss' },
+              { label: 'All Bills खोलें', route: '/bills' },
+              { label: 'All Parties देखें', route: '/parties' },
             ],
             source: 'built-in',
           }
@@ -414,8 +414,8 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               '4. Click any Group -> Ledger -> Voucher to drill down, then press Esc to step back.',
             ],
             actions: [
-              { label: 'Open Trial Balance', route: '/reports/trial-balance' },
-              { label: 'Open Balance Sheet', route: '/reports/balance-sheet' },
+              { label: 'Open All Bills', route: '/bills' },
+              { label: 'Open All Parties', route: '/parties' },
             ],
             source: 'built-in',
           },
@@ -446,7 +446,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'F6 Receipt: Cash या Bank में पैसा प्राप्त (Dr Cash/Bank, Cr Customer/Income)।',
               'F7 Journal: बिना नकद/बैंक वाले समायोजन (Depreciation, Bad Debts, TDS प्रावधान)।',
             ],
-            actions: [{ label: 'Vouchers खोलें', route: '/vouchers' }],
+            actions: [{ label: 'All Bills खोलें', route: '/bills' }],
             source: 'built-in',
           }
         : {
@@ -458,7 +458,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'F6 Receipt: Money coming into Cash or Bank.',
               'F7 Journal: Non-cash adjustments (Depreciation, Bad Debts, Accrued Expenses, Provisions).',
             ],
-            actions: [{ label: 'Open Vouchers', route: '/vouchers' }],
+            actions: [{ label: 'Open All Bills', route: '/bills' }],
             source: 'built-in',
           };
     },
@@ -505,7 +505,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'Company Mode BRS में Book Balance और Bank Balance का अंतर उन एंट्रीज़ से होता है जिन पर "Bank Date" खाली है।',
               'बैंक स्टेटमेंट की डुप्लिकेट लाइनें अपने आप अलग दिखती हैं ताकि दो बार एंट्री न हो।',
             ],
-            actions: [{ label: 'Bank Reconciliation खोलें', route: '/reports/bank-reconciliation' }],
+            actions: [{ label: 'Company Bank खोलें', route: '/company-bank' }],
             source: 'built-in',
           }
         : {
@@ -516,7 +516,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'In Company Mode BRS, Book vs Bank balance difference equals unreconciled entries lacking a Bank Clearance Date.',
               'Duplicate rows already recorded are automatically flagged during preview.',
             ],
-            actions: [{ label: 'Open Bank Reconciliation', route: '/reports/bank-reconciliation' }],
+            actions: [{ label: 'Open Company Bank', route: '/company-bank' }],
             source: 'built-in',
           },
   },
@@ -610,8 +610,8 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'टिप: "10000 par 18% GST" लिखकर मुझसे तुरंत गणना करवाएँ!',
             ],
             actions: [
-              { label: 'GST Summary खोलें', route: '/reports/gst-summary' },
-              { label: 'GSTR-1 / 3B देखें', route: '/reports/gstr-1' },
+              { label: 'All Bills खोलें', route: '/bills' },
+              { label: 'Settings देखें', route: '/settings' },
             ],
             disclaimer: 'अंतिम रिटर्न दाखिल करने से पहले कृपया CA से मिलान अवश्य कराएँ।',
             source: 'built-in',
@@ -626,8 +626,8 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'Tip: Ask me e.g. "18% GST on 10000" or "inclusive GST 1180 18%" for an exact breakdown!',
             ],
             actions: [
-              { label: 'Open GST Summary', route: '/reports/gst-summary' },
-              { label: 'Open GSTR-1', route: '/reports/gstr-1' },
+              { label: 'Open All Bills', route: '/bills' },
+              { label: 'Open Settings', route: '/settings' },
             ],
             disclaimer: 'Please verify tax rates & returns with your Chartered Accountant (CA).',
             source: 'built-in',
@@ -648,7 +648,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               '194H (कमीशन): 2% | बिना PAN (धारा 206AA): सीधा 20%।',
               'टिप: "TDS 194C on 50000" लिखकर तुरंत गणना देखें!',
             ],
-            actions: [{ label: 'TDS रिपोर्ट खोलें', route: '/reports/tds' }],
+            actions: [{ label: 'Tax Settings खोलें', route: '/settings' }],
             disclaimer: 'कृपया अपने CA से नवीनतम सीमाएँ व छूट सत्यापित करें।',
             source: 'built-in',
           }
@@ -662,7 +662,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               '194H (Commission): 2% | No PAN u/s 206AA: Flat 20% deduction.',
               'Tip: Ask "TDS 194J on 50000" for instant Dr/Cr breakup!',
             ],
-            actions: [{ label: 'Open TDS Reports', route: '/reports/tds' }],
+            actions: [{ label: 'Open Tax Settings', route: '/settings' }],
             disclaimer: 'Disclaimer: Please verify current TDS thresholds & rates with your CA.',
             source: 'built-in',
           },
@@ -690,7 +690,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'Negative Stock Warning: माल 0 से कम होने पर ऐप चेतावनी देता है लेकिन काम रोकता नहीं।',
               'Stock Journal (Alt+F7): दो गोदामों के बीच माल ट्रांसफर करने के लिए।',
             ],
-            actions: [{ label: 'Stock Summary खोलें', route: '/reports/stock-summary' }],
+            actions: [{ label: 'Items & Inventory खोलें', route: '/items' }],
             source: 'built-in',
           }
         : {
@@ -701,7 +701,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'Closing Stock updates Gross Profit in Profit & Loss automatically.',
               'Negative Stock warns without blocking billing so shop operations never halt.',
             ],
-            actions: [{ label: 'Open Stock Summary', route: '/reports/stock-summary' }],
+            actions: [{ label: 'Open Items & Inventory', route: '/items' }],
             source: 'built-in',
           },
   },
@@ -729,7 +729,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'Free 100-Ledger Limit: 100 खातों के बाद भी पुराना डेटा पढ़ना, एडिट, बैकअप और एक्सपोर्ट हमेशा खुला रहता है।',
             ],
             actions: [
-              { label: 'Import / Export खोलें', route: '/utilities/import-export' },
+              { label: 'All Parties खोलें', route: '/parties' },
               { label: 'Settings खोलें', route: '/settings' },
             ],
             source: 'built-in',
@@ -743,7 +743,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
               'Free 100-Ledger Limit: Existing ledgers, bills, reports & backups NEVER lock even above 100.',
             ],
             actions: [
-              { label: 'Open Import / Export', route: '/utilities/import-export' },
+              { label: 'Open All Parties', route: '/parties' },
               { label: 'Open Settings', route: '/settings' },
             ],
             source: 'built-in',
@@ -849,7 +849,7 @@ export async function askAssistant(query: string, ctx: AssistantContext): Promis
         ctx.mode === 'company'
           ? [
               { label: 'All Bills', route: '/bills' },
-              { label: 'Trial Balance', route: '/reports/trial-balance' },
+              { label: 'All Parties', route: '/parties' },
               { label: 'Backup & Sync', route: '/utilities/backup' },
             ]
           : undefined,

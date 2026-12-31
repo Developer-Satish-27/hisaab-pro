@@ -1,20 +1,12 @@
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Keyboard, RotateCcw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { BookOpen, Keyboard, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useShortcuts } from '../../ui/shortcuts';
-import { ONBOARDING_STORAGE_KEY } from '../gateway/onboardingStorage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function HelpPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { toggleHelp } = useShortcuts();
-
-  const handleShowOnboardingAgain = () => {
-    window.localStorage.removeItem(ONBOARDING_STORAGE_KEY);
-    void navigate('/accounting-gateway');
-  };
 
   return (
     <div className="page-card" data-testid="help-legal-page">
@@ -33,16 +25,6 @@ export function HelpPage() {
           >
             <Keyboard size={16} aria-hidden="true" />
             <span>{t('header.shortcutsHelp')}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="default"
-            className="min-h-[44px] px-4"
-            onClick={handleShowOnboardingAgain}
-            data-testid="help-show-onboarding-btn"
-          >
-            <RotateCcw size={16} aria-hidden="true" />
-            <span>{t('onboarding.showAgainBtn')}</span>
           </Button>
         </div>
       </div>

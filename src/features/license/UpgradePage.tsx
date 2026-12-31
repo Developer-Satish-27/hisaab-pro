@@ -270,8 +270,8 @@ export function UpgradePage() {
                     <LockOpen size={16} aria-hidden="true" />
                     <span>{t('license.activateBtn')}</span>
                   </Button>
-                  <Link to="/masters" className="icon-btn">
-                    {t('nav.masters')}
+                  <Link to="/parties" className="icon-btn">
+                    {t('nav.allParties')}
                   </Link>
                 </div>
               </form>

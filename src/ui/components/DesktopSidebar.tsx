@@ -1,19 +1,13 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   ArrowLeftRight,
-  BarChart3,
-  BookOpen,
   Building2,
-  ChevronDown,
-  ChevronRight,
   FileSpreadsheet,
   FileText,
-  FolderKanban,
   HardDrive,
-  HelpCircle,
   Home,
   LayoutDashboard,
   Package,
@@ -21,9 +15,8 @@ import {
   Settings,
   UserMinus,
   Users,
-  Wrench,
 } from 'lucide-react';
-import { CTRLBOOKS_NAV_ITEMS, GATEWAY_NAV_ITEMS } from '../navigation/routes';
+import { CTRLBOOKS_NAV_ITEMS } from '../navigation/routes';
 import { useAppModeOptional } from '../../features/mode/useAppMode';
 import { Badge } from '@/components/ui/badge';
 
@@ -39,15 +32,7 @@ const ICON_MAP: Record<string, typeof Home> = {
   renewals: RefreshCw,
   'lost-parties': UserMinus,
   'backup-sync': HardDrive,
-  gateway: Home,
-  masters: FolderKanban,
-  transactions: ArrowLeftRight,
-  vouchers: BookOpen,
-  reports: BarChart3,
-  utilities: Wrench,
-  companies: Building2,
   settings: Settings,
-  help: HelpCircle,
 };
 
 export function DesktopSidebar() {
@@ -55,12 +40,7 @@ export function DesktopSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const appMode = useAppModeOptional();
-  const [showTallyMenu, setShowTallyMenu] = useState(false);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const visibleItems = showTallyMenu
-    ? [...CTRLBOOKS_NAV_ITEMS, ...GATEWAY_NAV_ITEMS]
-    : CTRLBOOKS_NAV_ITEMS;
 
   const isRouteActive = (path: string): boolean => {
     if (path === '/') {
@@ -70,7 +50,7 @@ export function DesktopSidebar() {
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const count = visibleItems.length;
+    const count = CTRLBOOKS_NAV_ITEMS.length;
     let nextIndex: number | null = null;
 
     if (event.key === 'ArrowDown') {
@@ -136,58 +116,10 @@ export function DesktopSidebar() {
             );
           })}
         </ul>
-
-        <div className="mt-2 border-t border-white/15 px-2 pt-2">
-          <button
-            type="button"
-            className="gateway-menu-item w-full justify-between text-xs opacity-90"
-            onClick={() => {
-              setShowTallyMenu((v) => !v);
-            }}
-            data-testid="sidebar-tally-toggle"
-          >
-            <span>{t('nav.accountingBooksGroup')}</span>
-            {showTallyMenu ? (
-              <ChevronDown size={15} aria-hidden="true" />
-            ) : (
-              <ChevronRight size={15} aria-hidden="true" />
-            )}
-          </button>
-
-          {showTallyMenu && (
-            <ul className="gateway-menu-list mt-1" role="menu">
-              {GATEWAY_NAV_ITEMS.map((item, relIdx) => {
-                const idx = CTRLBOOKS_NAV_ITEMS.length + relIdx;
-                const Icon = ICON_MAP[item.id] ?? Home;
-                const active = isRouteActive(item.path);
-                return (
-                  <li key={item.id} role="none">
-                    <button
-                      ref={(el) => {
-                        itemRefs.current[idx] = el;
-                      }}
-                      type="button"
-                      role="menuitem"
-                      className={`gateway-menu-item${active ? ' is-active' : ''}`}
-                      aria-current={active ? 'page' : undefined}
-                      onClick={() => void navigate(item.path)}
-                      onKeyDown={(e) => {
-                        handleKeyDown(e, idx);
-                      }}
-                    >
-                      <Icon size={17} aria-hidden="true" />
-                      <span>{t(item.labelKey)}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
       </nav>
 
       {appMode?.simpleModeEnabled && (
-        <div className="px-2 pb-2">
+        <div className="mt-2 border-t border-white/15 px-2 pt-2 pb-2">
           <button
             type="button"
             className="gateway-menu-item w-full"
@@ -200,7 +132,10 @@ export function DesktopSidebar() {
         </div>
       )}
 
-      <div className="sidebar-keyboard-hint">{t('nav.keyboardHint')}</div>
+      <div className="sidebar-footer">
+        <p style={{ margin: 0 }}>{t('app.footerHint')}</p>
+        <p style={{ margin: '0.25rem 0 0', opacity: 0.8 }}>{t('shortcuts.quickHint')}</p>
+      </div>
     </aside>
   );
 }

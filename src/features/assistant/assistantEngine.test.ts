@@ -58,15 +58,15 @@ describe('assistantEngine', () => {
   it('answers HisaabPro app issues with actionable route links in English and Hindi', () => {
     const openingDiff = resolveOfflineAssistantReply('Difference in Opening Balances', EN_COMPANY);
     expect(openingDiff).not.toBeNull();
-    expect(openingDiff?.actions?.some((a) => a.route === '/reports/balance-sheet')).toBe(true);
+    expect(openingDiff?.actions?.some((a) => a.route === '/parties')).toBe(true);
 
     const tb = resolveOfflineAssistantReply('Trial Balance mismatch', EN_COMPANY);
     expect(tb).not.toBeNull();
-    expect(tb?.actions?.some((a) => a.route === '/reports/trial-balance')).toBe(true);
+    expect(tb?.actions?.some((a) => a.route === '/bills')).toBe(true);
 
     const journalRule = resolveOfflineAssistantReply('F7 Journal cash ledger error', EN_COMPANY);
     expect(journalRule).not.toBeNull();
-    expect(journalRule?.actions?.some((a) => a.route === '/vouchers')).toBe(true);
+    expect(journalRule?.actions?.some((a) => a.route === '/bills')).toBe(true);
 
     const backupSync = resolveOfflineAssistantReply('Backup & 3-Device Sync problem', EN_COMPANY);
     expect(backupSync).not.toBeNull();
@@ -75,7 +75,7 @@ describe('assistantEngine', () => {
     const tbHi = resolveOfflineAssistantReply('Trial Balance mismatch', HI_COMPANY);
     expect(tbHi).not.toBeNull();
     expect(tbHi?.title).toMatch(/Trial Balance|अंतर/);
-    expect(tbHi?.actions?.some((a) => a.route === '/reports/trial-balance')).toBe(true);
+    expect(tbHi?.actions?.some((a) => a.route === '/bills')).toBe(true);
   });
 
   it('provides golden-rule Journal Entries for common accounting questions', async () => {

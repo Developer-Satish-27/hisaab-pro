@@ -19,9 +19,11 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     await changeAppLanguage('en');
   });
 
-  it('renders CtrlBooks & Gateway sidebar items and navigates with ArrowDown and Enter', async () => {
+  it('renders CtrlBooks sidebar items without Tally menu and navigates with ArrowDown and Enter', async () => {
     const user = userEvent.setup();
     render(<App />);
+
+    expect(screen.queryByTestId('sidebar-tally-toggle')).not.toBeInTheDocument();
 
     const dashboardBtn = screen.getByRole('menuitem', { name: 'Dashboard' });
     dashboardBtn.focus();
@@ -34,18 +36,6 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     await user.keyboard('{Enter}');
     expect(
       await screen.findByRole('heading', { name: 'Team Members' }, { timeout: 4000 })
-    ).toBeInTheDocument();
-
-    // Expand Accounting & Reports (Tally) group and navigate via ArrowDown + Enter
-    await user.click(screen.getByTestId('sidebar-tally-toggle'));
-    const gatewayBtn = screen.getByRole('menuitem', { name: 'Accounting Gateway' });
-    gatewayBtn.focus();
-    await user.keyboard('{ArrowDown}');
-    const mastersBtn = screen.getByRole('menuitem', { name: 'Masters' });
-    expect(mastersBtn).toHaveFocus();
-    await user.keyboard('{Enter}');
-    expect(
-      await screen.findByRole('heading', { name: 'Masters' }, { timeout: 4000 })
     ).toBeInTheDocument();
   });
 
@@ -86,7 +76,7 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     expect(window.localStorage.getItem('hisaabpro.fontSize')).toBe('large');
   });
 
-  it('opens shortcuts overlay with ? and navigates vouchers with F4-F9 and Esc', async () => {
+  it('opens shortcuts overlay with ? and GoTo modal with Alt+G', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -96,23 +86,12 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByTestId('shortcuts-help-modal')).not.toBeInTheDocument();
 
-    await user.keyboard('{F5}');
+    await user.keyboard('{Alt>}g{/Alt}');
+    expect(screen.getByTestId('goto-modal')).toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: /All Bills/i }));
     expect(
-      await screen.findByRole('heading', { name: 'Payment Voucher' }, { timeout: 4000 })
+      await screen.findByRole('heading', { name: 'All Bills' }, { timeout: 4000 })
     ).toBeInTheDocument();
-
-    await user.keyboard('{F8}');
-    expect(
-      await screen.findByRole('heading', { name: 'Sales Voucher' }, { timeout: 4000 })
-    ).toBeInTheDocument();
-
-    await user.keyboard('{Escape}');
-    await waitFor(
-      () => {
-        expect(screen.getByRole('heading', { name: 'Payment Voucher' })).toBeInTheDocument();
-      },
-      { timeout: 4000 }
-    );
   });
 
   it('has fake-indexeddb available in test runtime', async () => {

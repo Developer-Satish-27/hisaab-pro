@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CompanyWizardModal } from '../../features/company/CompanyWizardModal';
-import { VOUCHER_ROUTES } from '../navigation/routes';
+import { useCompany } from '../../features/company/useCompany';
+import { useCtrlBooks } from '../../features/ctrlbooks/useCtrlBooks';
 import { useShortcuts, type ShortcutActionId } from '../shortcuts';
 import { DesktopSidebar } from './DesktopSidebar';
 import { GoToModal } from './GoToModal';
@@ -10,15 +11,15 @@ import { Header } from './Header';
 import { MobileBottomNav } from './MobileBottomNav';
 import { ShortcutsHelpModal } from './ShortcutsHelpModal';
 import { StorageSafetyBanners } from './StorageSafetyBanners';
-import { VoucherPickerModal } from './VoucherPickerModal';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const { activeCompany, openWizard } = useCompany();
+  const { openBillModal } = useCtrlBooks();
   const { registerHandlers } = useShortcuts();
 
-  const [voucherPickerOpen, setVoucherPickerOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showActionToast = useCallback(
@@ -41,18 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const handlers: Partial<Record<ShortcutActionId, () => void>> = {};
 
-    for (const voucher of VOUCHER_ROUTES) {
-      handlers[voucher.shortcutId] = () => {
-        setVoucherPickerOpen(false);
-        void navigate(voucher.path);
-      };
-    }
-
     handlers['nav.back'] = () => {
-      if (voucherPickerOpen) {
-        setVoucherPickerOpen(false);
-        return;
-      }
       if (location.pathname !== '/') {
         if (window.history.length > 1) {
           void navigate(-1);
@@ -63,7 +53,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     handlers['action.create'] = () => {
-      showActionToast('shortcuts.actions.create');
+      if (activeCompany) {
+        openBillModal('tax_invoice');
+      } else {
+        openWizard();
+      }
     };
     handlers['action.delete'] = () => {
       showActionToast('shortcuts.actions.delete');
@@ -76,7 +70,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     return registerHandlers(handlers);
-  }, [location.pathname, navigate, registerHandlers, showActionToast, voucherPickerOpen]);
+  }, [
+    activeCompany,
+    location.pathname,
+    navigate,
+    openBillModal,
+    openWizard,
+    registerHandlers,
+    showActionToast,
+  ]);
+
+  const handleMobileQuickAdd = () => {
+    if (activeCompany) {
+      openBillModal('tax_invoice');
+    } else {
+      openWizard();
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -102,18 +112,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </footer>
       </div>
 
-      <MobileBottomNav
-        onNewVoucher={() => {
-          setVoucherPickerOpen(true);
-        }}
-      />
+      <MobileBottomNav onQuickAdd={handleMobileQuickAdd} />
       <CompanyWizardModal />
-      <VoucherPickerModal
-        open={voucherPickerOpen}
-        onClose={() => {
-          setVoucherPickerOpen(false);
-        }}
-      />
       <ShortcutsHelpModal />
       <GoToModal />
 
