@@ -53,6 +53,8 @@ function mapAuthErrorKey(code: string): string {
       return 'auth.errors.passwordRequired';
     case 'AUTH_PASSWORD_TOO_SHORT':
       return 'auth.errors.passwordTooShort';
+    case 'AUTH_PASSWORD_MISMATCH':
+      return 'auth.errors.passwordMismatch';
     case 'AUTH_ACCOUNT_EXISTS':
       return 'auth.errors.accountExists';
     default:
@@ -133,21 +135,21 @@ export function AuthGateScreen() {
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
 
-  // Sign Up Step 1 (Details)
+  // Sign Up Step 1 (Details: Name, Mobile, Email)
   const [signupFullName, setSignupFullName] = useState('');
   const [signupMobile, setSignupMobile] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
-  const [signupPassword, setSignupPassword] = useState('');
-  const [showSignupPassword, setShowSignupPassword] = useState(false);
 
-  // Sign Up Step 2 (Mobile + Email OTP)
+  // Sign Up Step 2 (Unified Mobile + Email OTP)
   const [otpChallenge, setOtpChallenge] = useState<SignUpOtpChallenge | null>(null);
-  const [mobileOtpInput, setMobileOtpInput] = useState('');
-  const [emailOtpInput, setEmailOtpInput] = useState('');
+  const [otpInput, setOtpInput] = useState('');
 
-  // Sign Up Step 3 (Unique Custom Username + Default Mode Choice)
+  // Sign Up Step 3 (Unique Custom Username, Create/Confirm Password, Default Mode Choice)
   const [customUsername, setCustomUsername] = useState('');
   const [usernameAvailable, setUsernameAvailable] = useState(true);
+  const [signupPassword, setSignupPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [defaultMode, setDefaultMode] = useState<UserDefaultMode>('company');
 
   const [busy, setBusy] = useState(false);
@@ -198,11 +200,9 @@ export function AuthGateScreen() {
         fullName: signupFullName,
         mobile: signupMobile,
         email: signupEmail,
-        password: signupPassword,
       });
       setOtpChallenge(challenge);
-      setMobileOtpInput('');
-      setEmailOtpInput('');
+      setOtpInput('');
       setSignUpStep('otp');
     } catch (err) {
       const code = err instanceof Error ? err.message : '';
@@ -212,24 +212,35 @@ export function AuthGateScreen() {
     }
   };
 
-  const handleVerifyOtps = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!otpChallenge) return;
-    setErrorKey(null);
-
-    if (
-      mobileOtpInput.trim() !== otpChallenge.mobileOtp ||
-      emailOtpInput.trim() !== otpChallenge.emailOtp
-    ) {
-      setErrorKey('auth.errors.otpMismatch');
-      return;
-    }
-
+  const advanceFromVerifiedOtp = async () => {
     const { generateUniqueUsername } = await import('./localAuth');
     const suggested = generateUniqueUsername(signupFullName);
     setCustomUsername(suggested);
     setUsernameAvailable(true);
+    setErrorKey(null);
     setSignUpStep('profile');
+  };
+
+  const handleOtpInputChange = (rawVal: string) => {
+    const digitsOnly = rawVal.replace(/\D/g, '').slice(0, 6);
+    setOtpInput(digitsOnly);
+    setErrorKey(null);
+    if (!otpChallenge || digitsOnly.length !== 6) return;
+    if (digitsOnly === otpChallenge.otpCode) {
+      void advanceFromVerifiedOtp();
+    } else {
+      setErrorKey('auth.errors.otpMismatch');
+    }
+  };
+
+  const handleVerifyOtps = async (e: SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!otpChallenge) return;
+    if (otpInput.trim() !== otpChallenge.otpCode) {
+      setErrorKey('auth.errors.otpMismatch');
+      return;
+    }
+    await advanceFromVerifiedOtp();
   };
 
   const handleRegenerateUsername = async () => {
@@ -243,6 +254,14 @@ export function AuthGateScreen() {
   const handleCompleteSignUp = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy || !otpChallenge) return;
+    if (signupPassword.length < 4) {
+      setErrorKey('auth.errors.passwordTooShort');
+      return;
+    }
+    if (signupPassword !== confirmPassword) {
+      setErrorKey('auth.errors.passwordMismatch');
+      return;
+    }
     setBusy(true);
     setErrorKey(null);
     try {
@@ -469,24 +488,11 @@ export function AuthGateScreen() {
             <span className="auth-mobile-book-spine md:hidden" aria-hidden="true" />
             <span className="auth-mobile-book-ribbon md:hidden" aria-hidden="true" />
 
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div>
-                <h1 className="auth-panel-title text-xl font-bold tracking-tight sm:text-2xl">
-                  {t('auth.signupHeading')}
-                </h1>
-                <div className="auth-panel-bar mt-1 h-1 w-12 rounded-full" aria-hidden="true" />
-              </div>
-
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                {(['details', 'otp', 'profile'] as const).map((stepName, idx) => (
-                  <span
-                    key={stepName}
-                    className={`auth-step-dot${signUpStep === stepName ? ' is-current' : ''}`}
-                  >
-                    {idx + 1}
-                  </span>
-                ))}
-              </div>
+            <div className="mb-4">
+              <h1 className="auth-panel-title text-xl font-bold tracking-tight sm:text-2xl">
+                {t('auth.signupHeading')}
+              </h1>
+              <div className="auth-panel-bar mt-1 h-1 w-12 rounded-full" aria-hidden="true" />
             </div>
 
             {errorKey && isSignUp && (
@@ -499,11 +505,11 @@ export function AuthGateScreen() {
               </div>
             )}
 
-            {/* STEP 1: Name, Mobile, Email, Password -> Send Mobile + Email OTP */}
+            {/* STEP 1: Name, Mobile, Email -> Send Unified OTP */}
             {signUpStep === 'details' && (
               <form
                 onSubmit={(e) => void handleSendOtps(e)}
-                className="space-y-2.5"
+                className="space-y-3"
                 data-testid="auth-signup-form"
               >
                 <div className="auth-line-field">
@@ -582,48 +588,7 @@ export function AuthGateScreen() {
                   </div>
                 </div>
 
-                <div className="auth-line-field">
-                  <label htmlFor="auth-signup-password" className="auth-line-label">
-                    {t('auth.passwordLabel')}
-                  </label>
-                  <div className="auth-line-input-wrap">
-                    <input
-                      id="auth-signup-password"
-                      type={showSignupPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      value={signupPassword}
-                      onChange={(e) => {
-                        setSignupPassword(e.target.value);
-                      }}
-                      disabled={!isSignUp}
-                      tabIndex={!isSignUp ? -1 : 0}
-                      className="auth-line-input pr-16"
-                      data-testid="auth-signup-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowSignupPassword((prev) => !prev);
-                      }}
-                      disabled={!isSignUp}
-                      tabIndex={!isSignUp ? -1 : 0}
-                      aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
-                      className="auth-line-icon absolute right-8 flex min-h-[36px] min-w-[36px] items-center justify-center"
-                    >
-                      {showSignupPassword ? (
-                        <EyeOff className="size-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="size-4" aria-hidden="true" />
-                      )}
-                    </button>
-                    <Lock
-                      className="auth-line-icon pointer-events-none absolute right-2 size-4"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-1.5">
+                <div className="pt-2">
                   <button
                     type="submit"
                     disabled={busy || !isSignUp}
@@ -637,25 +602,27 @@ export function AuthGateScreen() {
               </form>
             )}
 
-            {/* STEP 2: Verify Mobile OTP + Email OTP */}
+            {/* STEP 2: Single Unified OTP Box verifying BOTH Mobile & Email */}
             {signUpStep === 'otp' && otpChallenge && (
               <form
                 onSubmit={(e) => void handleVerifyOtps(e)}
                 className="space-y-3"
                 data-testid="auth-otp-form"
               >
-                <div className="auth-otp-banner" data-testid="auth-demo-otp-banner">
+                <div
+                  className="auth-otp-banner"
+                  data-testid="auth-demo-otp-banner"
+                  data-demo-otp={otpChallenge.otpCode}
+                >
                   <p className="text-[11px] leading-snug">
                     {t('auth.demoOtpNotice', {
-                      mobileOtp: otpChallenge.mobileOtp,
-                      emailOtp: otpChallenge.emailOtp,
+                      otp: otpChallenge.otpCode,
                     })}
                   </p>
                   <button
                     type="button"
                     onClick={() => {
-                      setMobileOtpInput(otpChallenge.mobileOtp);
-                      setEmailOtpInput(otpChallenge.emailOtp);
+                      handleOtpInputChange(otpChallenge.otpCode);
                     }}
                     className="auth-switch-btn mt-1 text-[11px] font-bold underline"
                     data-testid="auth-autofill-otp-btn"
@@ -665,45 +632,24 @@ export function AuthGateScreen() {
                 </div>
 
                 <div className="auth-line-field">
-                  <label htmlFor="auth-mobile-otp" className="auth-line-label">
-                    {t('auth.mobileOtpLabel')} ({otpChallenge.mobile})
+                  <label htmlFor="auth-unified-otp" className="auth-line-label">
+                    {t('auth.unifiedOtpLabel')}
                   </label>
+                  <p className="text-[11px] opacity-75">
+                    {otpChallenge.mobile} • {otpChallenge.email}
+                  </p>
                   <div className="auth-line-input-wrap">
                     <input
-                      id="auth-mobile-otp"
+                      id="auth-unified-otp"
                       type="text"
                       inputMode="numeric"
                       maxLength={6}
-                      value={mobileOtpInput}
+                      value={otpInput}
                       onChange={(e) => {
-                        setMobileOtpInput(e.target.value);
+                        handleOtpInputChange(e.target.value);
                       }}
-                      className="auth-line-input"
-                      data-testid="auth-mobile-otp-input"
-                    />
-                    <KeyRound
-                      className="auth-line-icon pointer-events-none absolute right-2 size-4"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </div>
-
-                <div className="auth-line-field">
-                  <label htmlFor="auth-email-otp" className="auth-line-label">
-                    {t('auth.emailOtpLabel')} ({otpChallenge.email})
-                  </label>
-                  <div className="auth-line-input-wrap">
-                    <input
-                      id="auth-email-otp"
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      value={emailOtpInput}
-                      onChange={(e) => {
-                        setEmailOtpInput(e.target.value);
-                      }}
-                      className="auth-line-input"
-                      data-testid="auth-email-otp-input"
+                      className="auth-line-input tracking-widest"
+                      data-testid="auth-otp-input"
                     />
                     <KeyRound
                       className="auth-line-icon pointer-events-none absolute right-2 size-4"
@@ -732,9 +678,9 @@ export function AuthGateScreen() {
                           fullName: signupFullName,
                           mobile: signupMobile,
                           email: signupEmail,
-                          password: signupPassword,
                         });
                         setOtpChallenge(fresh);
+                        setOtpInput('');
                         setErrorKey(null);
                       });
                     }}
@@ -754,11 +700,11 @@ export function AuthGateScreen() {
               </form>
             )}
 
-            {/* STEP 3: Auto-Generated Customizable Unique Username + Default Workspace Choice */}
+            {/* STEP 3: Unique Username + Create Password + Confirm Password + Default Mode Choice */}
             {signUpStep === 'profile' && (
               <form
                 onSubmit={(e) => void handleCompleteSignUp(e)}
-                className="space-y-3"
+                className="space-y-2.5"
                 data-testid="auth-profile-setup-form"
               >
                 <div className="auth-line-field">
@@ -793,7 +739,7 @@ export function AuthGateScreen() {
                     />
                   </div>
                   <p
-                    className="mt-1 text-[11px] font-semibold"
+                    className="mt-0.5 text-[11px] font-semibold"
                     data-testid="auth-username-availability"
                   >
                     {usernameAvailable ? (
@@ -806,8 +752,68 @@ export function AuthGateScreen() {
                   </p>
                 </div>
 
+                <div className="auth-line-field">
+                  <label htmlFor="auth-signup-password" className="auth-line-label">
+                    {t('auth.createPasswordLabel')}
+                  </label>
+                  <div className="auth-line-input-wrap">
+                    <input
+                      id="auth-signup-password"
+                      type={showSignupPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={signupPassword}
+                      onChange={(e) => {
+                        setSignupPassword(e.target.value);
+                      }}
+                      className="auth-line-input pr-16"
+                      data-testid="auth-signup-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowSignupPassword((prev) => !prev);
+                      }}
+                      aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                      className="auth-line-icon absolute right-8 flex min-h-[36px] min-w-[36px] items-center justify-center"
+                    >
+                      {showSignupPassword ? (
+                        <EyeOff className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="size-4" aria-hidden="true" />
+                      )}
+                    </button>
+                    <Lock
+                      className="auth-line-icon pointer-events-none absolute right-2 size-4"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+
+                <div className="auth-line-field">
+                  <label htmlFor="auth-signup-confirm-password" className="auth-line-label">
+                    {t('auth.confirmPasswordLabel')}
+                  </label>
+                  <div className="auth-line-input-wrap">
+                    <input
+                      id="auth-signup-confirm-password"
+                      type={showSignupPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                      }}
+                      className="auth-line-input"
+                      data-testid="auth-signup-confirm-password"
+                    />
+                    <Lock
+                      className="auth-line-icon pointer-events-none absolute right-2 size-4"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <p className="auth-line-label mb-1.5">{t('auth.defaultModePrompt')}</p>
+                  <p className="auth-line-label mb-1">{t('auth.defaultModePrompt')}</p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"

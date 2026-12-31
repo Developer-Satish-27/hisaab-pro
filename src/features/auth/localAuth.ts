@@ -36,8 +36,7 @@ interface StoredLocalUser {
 export interface SignUpOtpChallenge {
   readonly mobile: string;
   readonly email: string;
-  readonly mobileOtp: string;
-  readonly emailOtp: string;
+  readonly otpCode: string;
 }
 
 function normalizeKey(value: string): string {
@@ -173,7 +172,6 @@ export function startSignUpVerification(input: {
   readonly fullName: string;
   readonly mobile: string;
   readonly email: string;
-  readonly password: string;
 }): SignUpOtpChallenge {
   const fullName = input.fullName.trim();
   const cleanMobile = normalizeIndianMobile(input.mobile);
@@ -189,9 +187,6 @@ export function startSignUpVerification(input: {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     throw new Error('AUTH_EMAIL_INVALID');
   }
-  if (input.password.length < 4) {
-    throw new Error('AUTH_PASSWORD_TOO_SHORT');
-  }
 
   const users = loadUsers();
   if (users.some((u) => u.mobile && normalizeIndianMobile(u.mobile) === cleanMobile)) {
@@ -204,8 +199,7 @@ export function startSignUpVerification(input: {
   return {
     mobile: cleanMobile,
     email: cleanEmail,
-    mobileOtp: generateOtp6(),
-    emailOtp: generateOtp6(),
+    otpCode: generateOtp6(),
   };
 }
 

@@ -1497,21 +1497,29 @@ test.describe('Pre-App AuthGate — Sliding Sign In / Sign Up & Animated Book', 
     const wedgeBackBox = await page.getByTestId('auth-book-panel').boundingBox();
     expect(wedgeBackBox?.x).toBeGreaterThan(loginFormBox.x);
 
-    // Switch back to Sign Up -> Step 1 Details -> Step 2 Mobile+Email OTP -> Step 3 Unique Username + Default Mode
+    // Switch back to Sign Up -> Step 1 Details (no Password, no 1/2/3 dots) -> Step 2 Unified OTP -> Step 3 Username + Passwords + Default Mode
     await page.getByTestId('auth-switch-to-signup').click();
+    await expect(page.locator('.auth-step-dot')).toHaveCount(0);
+    await expect(page.getByTestId('auth-signup-password')).toHaveCount(0);
+
     await page.getByTestId('auth-signup-fullname').fill('Sharma Traders');
     await page.getByTestId('auth-signup-mobile').fill('9876543210');
     await page.getByTestId('auth-signup-email').fill('sharma@traders.in');
-    await page.getByTestId('auth-signup-password').fill('secret99');
     await page.getByTestId('auth-send-otp-btn').click();
 
     await expect(page.getByTestId('auth-demo-otp-banner')).toBeVisible();
-    await page.getByTestId('auth-autofill-otp-btn').click();
-    await page.getByTestId('auth-verify-otp-btn').click();
+    await expect(page.getByTestId('auth-otp-input')).toBeVisible();
+    const unifiedOtp =
+      (await page.getByTestId('auth-demo-otp-banner').getAttribute('data-demo-otp')) ?? '';
+    expect(unifiedOtp).toHaveLength(6);
+    // Typing the 6-digit unified OTP verifies both Mobile & Email and opens Step 3 automatically
+    await page.getByTestId('auth-otp-input').fill(unifiedOtp);
 
     await expect(page.getByTestId('auth-custom-username-input')).toBeVisible();
     await page.getByTestId('auth-custom-username-input').fill('sharma_co');
     await expect(page.getByTestId('auth-username-availability')).toContainText(/available/i);
+    await page.getByTestId('auth-signup-password').fill('secret99');
+    await page.getByTestId('auth-signup-confirm-password').fill('secret99');
     await page.getByTestId('auth-choose-company').click();
     await page.getByTestId('auth-signup-submit').click();
 

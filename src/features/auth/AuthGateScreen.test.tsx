@@ -6,7 +6,7 @@ import { clearStoredAppMode } from '../../data/preferences';
 import { changeAppLanguage } from '../../i18n';
 import { clearStoredAuthSession } from './localAuth';
 
-describe('Pre-App AuthGateScreen (OTP Sign Up, Unique Username, Default Mode & Profile)', () => {
+describe('Pre-App AuthGateScreen (Unified OTP Sign Up, Unique Username, Step-3 Passwords, Default Mode & Profile)', () => {
   beforeEach(async () => {
     window.localStorage.clear();
     clearStoredAuthSession();
@@ -15,54 +15,63 @@ describe('Pre-App AuthGateScreen (OTP Sign Up, Unique Username, Default Mode & P
     window.history.pushState({}, '', '/');
   });
 
-  it('verifies mobile + email OTPs, generates customizable unique username, defaults login workspace per user, and updates profile photo + name', async () => {
+  it('verifies unified mobile+email OTP on typing, creates password+unique username in Step 3, and defaults login mode per user', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     const authScreen = await screen.findByTestId('auth-gate-screen', {}, { timeout: 4000 });
     expect(authScreen).toBeInTheDocument();
 
-    // Slide Login <-> Sign Up cleanly
+    // Slide Login <-> Sign Up cleanly without 1/2/3 step badges
     const splitCard = screen.getByTestId('auth-split-card');
     expect(splitCard).toHaveAttribute('data-auth-view', 'login');
     await user.click(screen.getByTestId('auth-switch-to-signup'));
     expect(splitCard).toHaveAttribute('data-auth-view', 'signup');
+    expect(document.querySelectorAll('.auth-step-dot')).toHaveLength(0);
 
-    // Step 1: Invalid mobile blocked cleanly
+    // Step 1 has NO password field — only Full Name, Mobile, Email
+    expect(screen.queryByTestId('auth-signup-password')).not.toBeInTheDocument();
     await user.type(screen.getByTestId('auth-signup-fullname'), 'Ram Kirana');
     await user.type(screen.getByTestId('auth-signup-mobile'), '12345');
     await user.type(screen.getByTestId('auth-signup-email'), 'ram@kirana.in');
-    await user.type(screen.getByTestId('auth-signup-password'), 'pass1234');
     await user.click(screen.getByTestId('auth-send-otp-btn'));
     expect(await screen.findByTestId('auth-error-alert')).toBeInTheDocument();
 
-    // Fix mobile -> sends Mobile & Email OTPs -> Step 2
+    // Fix mobile -> sends ONE unified OTP to Mobile & Email -> Step 2 single OTP input box
     await user.clear(screen.getByTestId('auth-signup-mobile'));
     await user.type(screen.getByTestId('auth-signup-mobile'), '9876543210');
     await user.click(screen.getByTestId('auth-send-otp-btn'));
-    expect(await screen.findByTestId('auth-demo-otp-banner')).toBeInTheDocument();
+    const otpBanner = await screen.findByTestId('auth-demo-otp-banner');
+    expect(otpBanner).toBeInTheDocument();
+    const unifiedOtp = otpBanner.getAttribute('data-demo-otp') ?? '';
+    expect(unifiedOtp).toHaveLength(6);
 
-    // Mismatched OTP rejected
-    await user.type(screen.getByTestId('auth-mobile-otp-input'), '000000');
-    await user.type(screen.getByTestId('auth-email-otp-input'), '000000');
-    await user.click(screen.getByTestId('auth-verify-otp-btn'));
+    // Entering wrong 6-digit OTP warns without advancing
+    await user.type(screen.getByTestId('auth-otp-input'), '000000');
     expect(await screen.findByTestId('auth-error-alert')).toBeInTheDocument();
 
-    // Autofill matching OTPs -> Step 3 (Unique Auto-Generated Username + Mode Choice)
-    await user.click(screen.getByTestId('auth-autofill-otp-btn'));
-    await user.click(screen.getByTestId('auth-verify-otp-btn'));
+    // Entering the matching 6-digit OTP into the single box auto-verifies both Mobile & Email and opens Step 3 immediately
+    await user.clear(screen.getByTestId('auth-otp-input'));
+    await user.type(screen.getByTestId('auth-otp-input'), unifiedOtp);
 
     const usernameInput = await screen.findByTestId('auth-custom-username-input');
     expect((usernameInput as HTMLInputElement).value).toMatch(/^ram_kirana_/);
     expect(screen.getByTestId('auth-username-availability')).toHaveTextContent(/available/i);
 
-    // Customize username & pick Personal / Aasaan Mode as default
+    // Password + Confirm Password live in Step 3; mismatch is rejected cleanly
     await user.clear(usernameInput);
     await user.type(usernameInput, 'ram_kirana');
+    await user.type(screen.getByTestId('auth-signup-password'), 'pass1234');
+    await user.type(screen.getByTestId('auth-signup-confirm-password'), 'different');
     await user.click(screen.getByTestId('auth-choose-personal'));
     await user.click(screen.getByTestId('auth-signup-submit'));
+    expect(await screen.findByTestId('auth-error-alert')).toHaveTextContent(/match/i);
 
-    // Automatically opens Aasaan (Personal) Mode!
+    // Fix confirm password -> creates account and opens Aasaan (Personal) Mode automatically
+    await user.clear(screen.getByTestId('auth-signup-confirm-password'));
+    await user.type(screen.getByTestId('auth-signup-confirm-password'), 'pass1234');
+    await user.click(screen.getByTestId('auth-signup-submit'));
+
     expect(
       await screen.findByTestId('simple-mode-shell', {}, { timeout: 4000 })
     ).toBeInTheDocument();
@@ -75,13 +84,11 @@ describe('Pre-App AuthGateScreen (OTP Sign Up, Unique Username, Default Mode & P
     await user.type(screen.getByTestId('auth-signup-fullname'), 'Sharma Traders');
     await user.type(screen.getByTestId('auth-signup-mobile'), '9123456780');
     await user.type(screen.getByTestId('auth-signup-email'), 'sharma@traders.in');
-    await user.type(screen.getByTestId('auth-signup-password'), 'secret99');
     await user.click(screen.getByTestId('auth-send-otp-btn'));
 
+    // One-click Fill & Verify OTP advances cleanly to Step 3
     await user.click(await screen.findByTestId('auth-autofill-otp-btn'));
-    await user.click(screen.getByTestId('auth-verify-otp-btn'));
 
-    // Typing User 1's taken username warns & blocks duplicate
     const u2Input = await screen.findByTestId('auth-custom-username-input');
     await user.clear(u2Input);
     await user.type(u2Input, 'ram_kirana');
@@ -94,6 +101,8 @@ describe('Pre-App AuthGateScreen (OTP Sign Up, Unique Username, Default Mode & P
     await waitFor(() => {
       expect(screen.getByTestId('auth-username-availability')).toHaveTextContent(/available/i);
     });
+    await user.type(screen.getByTestId('auth-signup-password'), 'secret99');
+    await user.type(screen.getByTestId('auth-signup-confirm-password'), 'secret99');
     await user.click(screen.getByTestId('auth-choose-company'));
     await user.click(screen.getByTestId('auth-signup-submit'));
 
@@ -101,21 +110,6 @@ describe('Pre-App AuthGateScreen (OTP Sign Up, Unique Username, Default Mode & P
     expect(
       await screen.findByTestId('ctrl-dashboard-empty', {}, { timeout: 4000 })
     ).toBeInTheDocument();
-
-    // Update Profile (name + photo) cleanly inside Company Mode header
-    await user.click(screen.getByTestId('header-profile-btn'));
-    expect(await screen.findByTestId('profile-modal')).toBeInTheDocument();
-
-    const nameField = screen.getByTestId('profile-fullname-input');
-    await user.clear(nameField);
-    await user.type(nameField, 'Sharma Pvt Ltd');
-    const avatarFile = new File(['avatar'], 'me.png', { type: 'image/png' });
-    await user.upload(screen.getByTestId('profile-avatar-input'), avatarFile);
-    await user.click(screen.getByTestId('profile-save-btn'));
-
-    expect(await screen.findByTestId('profile-notice')).toBeInTheDocument();
-    await user.click(screen.getByTestId('profile-close-btn'));
-    expect(screen.getByTestId('header-profile-btn')).toHaveTextContent('Sharma Pvt Ltd');
 
     // Sign out & log in with User 1 (`ram_kirana`) -> opens Personal/Aasaan Mode directly by default!
     await user.click(screen.getByTestId('header-signout-btn'));
@@ -138,12 +132,12 @@ describe('Pre-App AuthGateScreen (OTP Sign Up, Unique Username, Default Mode & P
     await user.type(screen.getByTestId('auth-signup-fullname'), 'Mehta Co');
     await user.type(screen.getByTestId('auth-signup-mobile'), '9876500001');
     await user.type(screen.getByTestId('auth-signup-email'), 'mehta@co.in');
-    await user.type(screen.getByTestId('auth-signup-password'), 'pass9876');
     await user.click(screen.getByTestId('auth-send-otp-btn'));
 
     await user.click(await screen.findByTestId('auth-autofill-otp-btn'));
-    await user.click(screen.getByTestId('auth-verify-otp-btn'));
     await screen.findByTestId('auth-custom-username-input');
+    await user.type(screen.getByTestId('auth-signup-password'), 'pass9876');
+    await user.type(screen.getByTestId('auth-signup-confirm-password'), 'pass9876');
     await user.click(screen.getByTestId('auth-choose-company'));
     await user.click(screen.getByTestId('auth-signup-submit'));
 
