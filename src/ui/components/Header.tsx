@@ -1,43 +1,18 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  ArrowLeftRight,
-  Award,
-  Building2,
-  Keyboard,
-  Lock,
-  LogOut,
-  Moon,
-  Sun,
-  User,
-  Wifi,
-  WifiOff,
-} from 'lucide-react';
+import { Building2, Lock, Moon, Sun, Wifi, WifiOff } from 'lucide-react';
 import { useCompany } from '../../features/company/useCompany';
-import { useAuthOptional } from '../../features/auth/useAuth';
-import { useAppModeOptional } from '../../features/mode/useAppMode';
 import { useAppLockOptional } from '../../features/security/useAppLock';
-import { useEntitlement } from '../../license/useEntitlement';
 import { changeAppLanguage } from '../../i18n';
 import { useTheme } from '../theme/useTheme';
-import { useShortcuts } from '../shortcuts';
-
-const LazyProfileModal = lazy(() =>
-  import('../../features/auth/ProfileModal').then((m) => ({ default: m.ProfileModal }))
-);
 
 export function Header() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const { toggleHelp } = useShortcuts();
   const { activeCompany, openWizard } = useCompany();
-  const auth = useAuthOptional();
-  const appMode = useAppModeOptional();
   const appLock = useAppLockOptional();
-  const { isPremium } = useEntitlement();
-  const [profileOpen, setProfileOpen] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -100,29 +75,6 @@ export function Header() {
       </div>
 
       <div className="header-controls">
-        <button
-          type="button"
-          className={`icon-btn${isPremium ? ' is-primary' : ''}`}
-          onClick={() => void navigate('/upgrade')}
-          data-testid="header-plan-badge"
-        >
-          <Award size={15} aria-hidden="true" />
-          <span>{isPremium ? t('license.planLifetimeBadge') : t('license.planFreeBadge')}</span>
-        </button>
-
-        {appMode?.simpleModeEnabled && (
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={appMode.openModeChooser}
-            aria-label={t('modeChooser.changeModeBtn')}
-            data-testid="header-change-mode-btn"
-          >
-            <ArrowLeftRight size={15} aria-hidden="true" />
-            <span>{t('modeChooser.changeModeBtn')}</span>
-          </button>
-        )}
-
         <div
           className="lang-toggle-group"
           role="group"
@@ -174,65 +126,7 @@ export function Header() {
             <Lock size={18} aria-hidden="true" />
           </button>
         )}
-
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={toggleHelp}
-          aria-label={t('header.shortcutsHelp')}
-          data-testid="header-shortcuts-btn"
-        >
-          <Keyboard size={18} aria-hidden="true" />
-          <span className="header-shortcuts-label">{t('header.shortcutsHelp')}</span>
-        </button>
-
-        {auth?.session && (
-          <>
-            <button
-              type="button"
-              className="icon-btn gap-1.5"
-              onClick={() => {
-                setProfileOpen(true);
-              }}
-              aria-label={t('auth.profileTitle')}
-              data-testid="header-profile-btn"
-            >
-              {auth.session.avatarDataUrl ? (
-                <img
-                  src={auth.session.avatarDataUrl}
-                  alt={auth.session.fullName}
-                  className="size-5 rounded-full object-cover"
-                />
-              ) : (
-                <User size={15} aria-hidden="true" />
-              )}
-              <span className="max-w-[96px] truncate text-xs font-semibold">
-                {auth.session.fullName}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={auth.signOut}
-              aria-label={t('auth.signOutBtn')}
-              title={t('auth.signedInAs', { name: auth.session.fullName })}
-              data-testid="header-signout-btn"
-            >
-              <LogOut size={16} aria-hidden="true" />
-            </button>
-          </>
-        )}
       </div>
-
-      {profileOpen && (
-        <Suspense fallback={null}>
-          <LazyProfileModal
-            onClose={() => {
-              setProfileOpen(false);
-            }}
-          />
-        </Suspense>
-      )}
     </header>
   );
 }

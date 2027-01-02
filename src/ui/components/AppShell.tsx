@@ -9,7 +9,6 @@ import { DesktopSidebar } from './DesktopSidebar';
 import { GoToModal } from './GoToModal';
 import { Header } from './Header';
 import { MobileBottomNav } from './MobileBottomNav';
-import { ShortcutsHelpModal } from './ShortcutsHelpModal';
 import { StorageSafetyBanners } from './StorageSafetyBanners';
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -114,7 +113,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <MobileBottomNav onQuickAdd={handleMobileQuickAdd} />
       <CompanyWizardModal />
-      <ShortcutsHelpModal />
       <GoToModal />
 
       {toastMessage && (

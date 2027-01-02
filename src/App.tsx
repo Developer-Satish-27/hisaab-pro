@@ -22,9 +22,6 @@ const CompaniesPage = lazy(() =>
 const BackupRestorePage = lazy(() =>
   import('./features/backup/BackupRestorePage').then((m) => ({ default: m.BackupRestorePage }))
 );
-const UpgradePage = lazy(() =>
-  import('./features/license/UpgradePage').then((m) => ({ default: m.UpgradePage }))
-);
 const SettingsPage = lazy(() =>
   import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
@@ -120,7 +117,6 @@ export function AppRoutes() {
               <Route path="/lost-parties" element={<CtrlLostPartiesPage />} />
               <Route path="/companies" element={<CompaniesPage />} />
               <Route path="/utilities/backup" element={<BackupRestorePage />} />
-              <Route path="/upgrade" element={<UpgradePage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/help" element={<HelpPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

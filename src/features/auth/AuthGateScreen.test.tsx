@@ -111,8 +111,9 @@ describe('Pre-App AuthGateScreen (Unified OTP Sign Up, Unique Username, Step-3 P
       await screen.findByTestId('ctrl-dashboard-empty', {}, { timeout: 4000 })
     ).toBeInTheDocument();
 
-    // Sign out & log in with User 1 (`ram_kirana`) -> opens Personal/Aasaan Mode directly by default!
-    await user.click(screen.getByTestId('header-signout-btn'));
+    // Sign out via Settings & log in with User 1 (`ram_kirana`) -> opens Personal/Aasaan Mode directly by default!
+    await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
+    await user.click(await screen.findByTestId('settings-signout-btn', {}, { timeout: 4000 }));
     expect(await screen.findByTestId('auth-gate-screen')).toBeInTheDocument();
     await user.type(screen.getByTestId('auth-login-username'), 'ram_kirana');
     await user.type(screen.getByTestId('auth-login-password'), 'pass1234');
@@ -145,7 +146,8 @@ describe('Pre-App AuthGateScreen (Unified OTP Sign Up, Unique Username, Step-3 P
       await screen.findByTestId('ctrl-dashboard-empty', {}, { timeout: 4000 })
     ).toBeInTheDocument();
 
-    await user.click(screen.getByTestId('header-profile-btn'));
+    await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
+    await user.click(await screen.findByTestId('settings-profile-btn', {}, { timeout: 4000 }));
     expect(await screen.findByTestId('profile-modal')).toBeInTheDocument();
 
     const nameField = screen.getByTestId('profile-fullname-input');
@@ -157,6 +159,6 @@ describe('Pre-App AuthGateScreen (Unified OTP Sign Up, Unique Username, Step-3 P
 
     expect(await screen.findByTestId('profile-notice')).toBeInTheDocument();
     await user.click(screen.getByTestId('profile-close-btn'));
-    expect(screen.getByTestId('header-profile-btn')).toHaveTextContent('Mehta Holdings');
+    expect(screen.getByTestId('settings-profile-section')).toHaveTextContent('Mehta Holdings');
   }, 15000);
 });

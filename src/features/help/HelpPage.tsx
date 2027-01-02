@@ -1,12 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Keyboard, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { useShortcuts } from '../../ui/shortcuts';
-import { Button } from '@/components/ui/button';
+import { BookOpen, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function HelpPage() {
   const { t } = useTranslation();
-  const { toggleHelp } = useShortcuts();
 
   return (
     <div className="page-card" data-testid="help-legal-page">
@@ -14,18 +11,6 @@ export function HelpPage() {
         <div>
           <h1 className="page-title">{t('help.title')}</h1>
           <p className="page-subtitle">{t('help.subtitle')}</p>
-        </div>
-        <div className="toolbar-actions">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-[44px] px-3"
-            onClick={toggleHelp}
-            data-testid="help-open-shortcuts-btn"
-          >
-            <Keyboard size={16} aria-hidden="true" />
-            <span>{t('header.shortcutsHelp')}</span>
-          </Button>
         </div>
       </div>
 
@@ -43,18 +28,6 @@ export function HelpPage() {
               <li>{t('onboarding.step2')}</li>
               <li>{t('onboarding.step3')}</li>
             </ol>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-base font-bold">
-              <Keyboard size={18} className="text-primary" aria-hidden="true" />
-              <span>{t('help.shortcutsTitle')}</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="page-subtitle m-0">{t('help.shortcutsSummary')}</p>
           </CardContent>
         </Card>
 

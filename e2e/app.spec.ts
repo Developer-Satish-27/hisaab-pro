@@ -89,22 +89,21 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await expect(page.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeVisible();
   });
 
-  test('opens shortcuts overlay, supports Alt+G navigation, and removes Tally sidebar menu', async ({
+  test('supports Alt+G navigation and removes Free 100, Shortcuts, Profile, Change Mode & Logout from navbar', async ({
     page,
   }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeVisible();
     await expect(page.getByTestId('sidebar-tally-toggle')).toHaveCount(0);
+    await expect(page.getByTestId('sidebar-change-mode-btn')).toHaveCount(0);
+    await expect(page.getByTestId('header-plan-badge')).toHaveCount(0);
+    await expect(page.getByTestId('header-shortcuts-btn')).toHaveCount(0);
+    await expect(page.getByTestId('header-change-mode-btn')).toHaveCount(0);
+    await expect(page.getByTestId('header-profile-btn')).toHaveCount(0);
+    await expect(page.getByTestId('header-signout-btn')).toHaveCount(0);
 
     await page.keyboard.press('?');
-    await expect(page.getByTestId('shortcuts-help-modal')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('shortcuts-help-modal')).toBeHidden();
-
-    await page.keyboard.press('Control+/');
-    await expect(page.getByTestId('shortcuts-help-modal')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('shortcuts-help-modal')).toBeHidden();
+    await expect(page.getByTestId('shortcuts-help-modal')).toHaveCount(0);
 
     await page.keyboard.press('Alt+g');
     await expect(page.getByTestId('goto-modal')).toBeVisible();
@@ -157,7 +156,6 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
       '/lost-parties',
       '/companies',
       '/utilities/backup',
-      '/upgrade',
       '/settings',
       '/help',
     ];
@@ -277,10 +275,11 @@ test.describe('HisaabPro Phase 0 PWA & Shell', () => {
     await page.getByTestId('backup-restore-confirm-btn').click();
     await expect(page.getByTestId('backup-notice')).toContainText('Vrindavan Enterprises');
 
-    await page.goto('/upgrade');
-    await page.getByTestId('license-key-input').fill('HP1-AAAAA-BBBBB-CCCCC-DDDDD');
-    await page.getByTestId('activate-license-btn').click();
-    await expect(page.getByTestId('license-error-banner')).toBeVisible();
+    await page.goto('/settings');
+    await expect(page.getByTestId('settings-profile-section')).toBeVisible();
+    await expect(page.getByTestId('settings-change-mode-btn')).toBeVisible();
+    await expect(page.getByTestId('settings-signout-btn')).toBeVisible();
+    await expect(page.getByTestId('settings-license-card')).toHaveCount(0);
 
     await page.goto('/help');
     await expect(page.getByTestId('help-legal-page')).toBeVisible();
@@ -331,8 +330,9 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Welcome to Company Mode' })).toBeVisible();
 
-    // Switch mode via Header "Change Mode" button directly (desktop & mobile) -> enter Aasaan Mode
-    await page.getByTestId('header-change-mode-btn').click();
+    // Switch mode via Settings "Change Mode" button -> enter Aasaan Mode
+    await page.goto('/settings');
+    await page.getByTestId('settings-change-mode-btn').click();
     await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
     await page.reload();
     await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
@@ -340,7 +340,7 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     await page.getByTestId('mode-select-simple-btn').click();
     await expect(page.getByTestId('simple-mode-shell')).toBeVisible();
 
-    // Switch back from Aasaan Mode -> Company Mode -> back to Aasaan Mode via Header
+    // Switch back from Aasaan Mode -> Company Mode -> back to Aasaan Mode via Settings
     await page.getByTestId('simple-change-mode-btn').click();
     await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
     await page.getByTestId('mode-select-company-btn').click();
@@ -352,7 +352,8 @@ test.describe('Simple Mode — Phase 1 Mode Chooser & Isolation', () => {
     }));
     expect(companyHeaderOverflow.scrollWidth).toBeLessThanOrEqual(companyHeaderOverflow.innerWidth);
 
-    await page.getByTestId('header-change-mode-btn').click();
+    await page.goto('/settings');
+    await page.getByTestId('settings-change-mode-btn').click();
     await expect(page.getByTestId('mode-chooser-screen')).toBeVisible();
     await page.getByTestId('mode-select-simple-btn').click();
     await expect(page.getByTestId('simple-mode-shell')).toBeVisible();
@@ -679,8 +680,9 @@ test.describe('Pre-App AuthGate — Sliding Sign In / Sign Up & Animated Book', 
     await page.reload();
     await expect(page.getByTestId('ctrl-dashboard-empty')).toBeVisible();
 
-    // Update Profile (name + photo) cleanly and verify persistence after reload
-    await page.getByTestId('header-profile-btn').click();
+    // Update Profile (name + photo) cleanly inside Settings and verify persistence after reload
+    await page.goto('/settings');
+    await page.getByTestId('settings-profile-btn').click();
     await expect(page.getByTestId('profile-modal')).toBeVisible();
     await page.getByTestId('profile-fullname-input').fill('Sharma Group');
     const tinyPng = Buffer.from(
@@ -695,12 +697,12 @@ test.describe('Pre-App AuthGate — Sliding Sign In / Sign Up & Animated Book', 
     await page.getByTestId('profile-save-btn').click();
     await expect(page.getByTestId('profile-notice')).toBeVisible();
     await page.getByTestId('profile-close-btn').click();
-    await expect(page.getByTestId('header-profile-btn')).toContainText('Sharma Group');
+    await expect(page.getByTestId('settings-profile-section')).toContainText('Sharma Group');
     await page.reload();
-    await expect(page.getByTestId('header-profile-btn')).toContainText('Sharma Group');
+    await expect(page.getByTestId('settings-profile-section')).toContainText('Sharma Group');
 
-    // Sign Out -> Login using custom username `sharma_co` -> Company Mode opens by default
-    await page.getByTestId('header-signout-btn').click();
+    // Sign Out via Settings -> Login using custom username `sharma_co` -> Company Mode opens by default
+    await page.getByTestId('settings-signout-btn').click();
     await expect(page.getByTestId('auth-gate-screen')).toBeVisible();
     await page.getByTestId('auth-login-username').fill('sharma_co');
     await page.getByTestId('auth-login-password').fill('secret99');
@@ -708,7 +710,8 @@ test.describe('Pre-App AuthGate — Sliding Sign In / Sign Up & Animated Book', 
     await expect(page.getByTestId('ctrl-dashboard-empty')).toBeVisible();
 
     // Mobile 360px: desktop showcase text is hidden, form lives on the 3D flipping book, zero overflow
-    await page.getByTestId('header-signout-btn').click();
+    await page.goto('/settings');
+    await page.getByTestId('settings-signout-btn').click();
     await page.setViewportSize({ width: 360, height: 780 });
     await expect(page.getByTestId('auth-gate-screen')).toBeVisible();
     await expect(page.getByTestId('auth-book-panel')).toBeHidden();

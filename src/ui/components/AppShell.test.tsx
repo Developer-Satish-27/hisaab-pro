@@ -19,11 +19,17 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     await changeAppLanguage('en');
   });
 
-  it('renders CtrlBooks sidebar items without Tally menu and navigates with ArrowDown and Enter', async () => {
+  it('renders CtrlBooks sidebar items without Tally, plan, or mode buttons and navigates with ArrowDown and Enter', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     expect(screen.queryByTestId('sidebar-tally-toggle')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sidebar-change-mode-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('header-plan-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('header-shortcuts-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('header-change-mode-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('header-profile-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('header-signout-btn')).not.toBeInTheDocument();
 
     const dashboardBtn = screen.getByRole('menuitem', { name: 'Dashboard' });
     dashboardBtn.focus();
@@ -76,22 +82,23 @@ describe('AppShell, i18n, Theme & Shortcuts integration', () => {
     expect(window.localStorage.getItem('hisaabpro.fontSize')).toBe('large');
   });
 
-  it('opens shortcuts overlay with ? and GoTo modal with Alt+G', async () => {
+  it('supports Alt+G navigation and puts Profile, Change Mode & Sign Out in Settings without shortcuts modal', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await user.keyboard('?');
-    expect(screen.getByTestId('shortcuts-help-modal')).toBeInTheDocument();
-
-    await user.keyboard('{Escape}');
     expect(screen.queryByTestId('shortcuts-help-modal')).not.toBeInTheDocument();
 
     await user.keyboard('{Alt>}g{/Alt}');
     expect(screen.getByTestId('goto-modal')).toBeInTheDocument();
-    await user.click(screen.getByRole('option', { name: /All Bills/i }));
+    await user.click(screen.getByRole('option', { name: /Settings/i }));
     expect(
-      await screen.findByRole('heading', { name: 'All Bills' }, { timeout: 4000 })
+      await screen.findByRole('heading', { name: 'Settings' }, { timeout: 4000 })
     ).toBeInTheDocument();
+    expect(screen.getByTestId('settings-profile-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('settings-change-mode-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('settings-signout-btn')).toBeInTheDocument();
+    expect(screen.queryByTestId('settings-license-card')).not.toBeInTheDocument();
   });
 
   it('has fake-indexeddb available in test runtime', async () => {

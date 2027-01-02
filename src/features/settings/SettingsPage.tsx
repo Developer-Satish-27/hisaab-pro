@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useEntitlement } from '../../license/useEntitlement';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeftRight, LogOut, User } from 'lucide-react';
 import { isBankGroup } from '../../accounting/balances';
 import type {
   GstRegistrationType,
@@ -28,13 +28,17 @@ import {
   updateCompanyGstProfile,
 } from '../../data/repositories';
 import { useDomainErrorMessage } from '../../ui/hooks/useDomainErrorMessage';
-import { useShortcuts } from '../../ui/shortcuts';
 import { useTheme } from '../../ui/theme/useTheme';
+import { useAuthOptional } from '../auth/useAuth';
 import { useCompany } from '../company/useCompany';
 import { useAppMode } from '../mode/useAppMode';
 import { AppLockSettingsCard } from './AppLockSettingsCard';
 import { YearEndSection } from './YearEndSection';
 import { Button } from '@/components/ui/button';
+
+const LazyProfileModal = lazy(() =>
+  import('../auth/ProfileModal').then((m) => ({ default: m.ProfileModal }))
+);
 
 const FONT_SIZES: readonly { value: AppFontSize; labelKey: string }[] = [
   { value: 'small', labelKey: 'routes.settings.fontSmall' },
@@ -45,12 +49,12 @@ const FONT_SIZES: readonly { value: AppFontSize; labelKey: string }[] = [
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { isPremium } = useEntitlement();
   const formatError = useDomainErrorMessage();
   const { theme, setTheme, fontSize, setFontSize } = useTheme();
-  const { setHelpOpen } = useShortcuts();
+  const auth = useAuthOptional();
   const { activeCompany, refreshCompanies } = useCompany();
   const { openModeChooser, simpleModeEnabled } = useAppMode();
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const [lockDateInput, setLockDateInput] = useState('');
   const [lockNotice, setLockNotice] = useState<string | null>(null);
@@ -208,6 +212,79 @@ export function SettingsPage() {
       </div>
 
       <div className="settings-stack">
+        {auth?.session && (
+          <section className="settings-row" data-testid="settings-profile-section">
+            <div className="settings-row-info flex items-center gap-3">
+              {auth.session.avatarDataUrl ? (
+                <img
+                  src={auth.session.avatarDataUrl}
+                  alt={auth.session.fullName}
+                  className="size-11 rounded-full border border-border object-cover"
+                />
+              ) : (
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-muted/50 text-primary">
+                  <User size={20} aria-hidden="true" />
+                </span>
+              )}
+              <div>
+                <h2>{auth.session.fullName}</h2>
+                <p>
+                  @{auth.session.username} • {t('auth.profileSubtitle')}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px] gap-1.5 px-4"
+                onClick={() => {
+                  setProfileOpen(true);
+                }}
+                data-testid="settings-profile-btn"
+              >
+                <User size={16} aria-hidden="true" />
+                <span>{t('auth.profileTitle')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                className="min-h-[44px] gap-1.5 px-4"
+                onClick={() => {
+                  void navigate('/', { replace: true });
+                  auth.signOut();
+                }}
+                data-testid="settings-signout-btn"
+              >
+                <LogOut size={16} aria-hidden="true" />
+                <span>{t('auth.signOutBtn')}</span>
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {simpleModeEnabled && (
+          <section className="settings-row" data-testid="settings-mode-section">
+            <div className="settings-row-info">
+              <h2>{t('modeChooser.settingsTitle')}</h2>
+              <p>{t('modeChooser.settingsDesc')}</p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-[44px] gap-1.5 px-4"
+              onClick={() => {
+                void navigate('/', { replace: true });
+                openModeChooser();
+              }}
+              data-testid="settings-change-mode-btn"
+            >
+              <ArrowLeftRight size={16} aria-hidden="true" />
+              <span>{t('modeChooser.changeModeBtn')}</span>
+            </Button>
+          </section>
+        )}
+
         <section className="settings-row">
           <div className="settings-row-info">
             <h2>{t('routes.settings.languageSection')}</h2>
@@ -584,62 +661,18 @@ export function SettingsPage() {
 
         <AppLockSettingsCard />
 
-        <section className="settings-row" data-testid="settings-license-card">
-          <div className="settings-row-info">
-            <h2>{t('license.pageTitle')}</h2>
-            <p>
-              {isPremium ? t('license.planLifetimeBadge') : t('license.planFreeBadge')} —{' '}
-              {t('license.pageSubtitle')}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="default"
-            className="min-h-[44px] px-4"
-            onClick={() => void navigate('/upgrade')}
-            data-testid="settings-open-upgrade-btn"
-          >
-            {t('license.openUpgradeBtn')}
-          </Button>
-        </section>
-
         <YearEndSection />
-
-        <section className="settings-row">
-          <div className="settings-row-info">
-            <h2>{t('routes.settings.shortcutsSection')}</h2>
-            <p>{t('routes.settings.shortcutsHelpText')}</p>
-          </div>
-          <Button
-            type="button"
-            variant="default"
-            className="min-h-[44px] px-4"
-            onClick={() => {
-              setHelpOpen(true);
-            }}
-          >
-            {t('routes.settings.openShortcutsOverlay')}
-          </Button>
-        </section>
-
-        {simpleModeEnabled && (
-          <section className="settings-row" data-testid="settings-mode-section">
-            <div className="settings-row-info">
-              <h2>{t('modeChooser.settingsTitle')}</h2>
-              <p>{t('modeChooser.settingsDesc')}</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-[44px] px-4"
-              onClick={openModeChooser}
-              data-testid="settings-change-mode-btn"
-            >
-              {t('modeChooser.changeModeBtn')}
-            </Button>
-          </section>
-        )}
       </div>
+
+      {profileOpen && (
+        <Suspense fallback={null}>
+          <LazyProfileModal
+            onClose={() => {
+              setProfileOpen(false);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

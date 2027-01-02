@@ -25,11 +25,6 @@ export function GoToModal() {
         badge: '/companies',
       },
       {
-        path: '/upgrade',
-        label: t('license.pageTitle'),
-        badge: '/upgrade',
-      },
-      {
         path: '/help',
         label: t('nav.help'),
         badge: '/help',

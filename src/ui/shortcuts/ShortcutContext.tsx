@@ -61,17 +61,11 @@ export function ShortcutProvider({ children }: { children: ReactNode }) {
       if (!registry) return;
 
       const match = registry.findMatch(event);
-      if (!match) return;
+      if (!match || match.actionId === 'general.help') return;
 
-      // Browser defaults (e.g. F5 reload, F6 address bar, F7 caret browsing, Ctrl+A) rokein
+      // Browser defaults (e.g. Ctrl+A) rokein
       event.preventDefault();
       event.stopPropagation();
-
-      if (match.actionId === 'general.help') {
-        setGoToOpen(false);
-        setHelpOpen((prev) => !prev);
-        return;
-      }
 
       if (match.actionId === 'nav.goTo') {
         setHelpOpen(false);
