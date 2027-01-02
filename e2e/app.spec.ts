@@ -810,3 +810,104 @@ test.describe('HisaabPro AI Saathi Assistant', () => {
     expect(mobileOverflow.scrollWidth).toBeLessThanOrEqual(mobileOverflow.innerWidth);
   });
 });
+
+test.describe('Purchase Bill Photo/QR Capture & Sales Voice Entry', () => {
+  test('captures Purchase Bill from photo upload + Creditor QR scan, and adds Sales stock/qty/price by voice command', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'hisaabpro.auth.session',
+        JSON.stringify({
+          userId: 'e2e-cap-user',
+          username: 'cap_tester',
+          fullName: 'Capture Test Business',
+          signedInAt: '2027-01-02T00:00:00.000Z',
+        })
+      );
+      window.localStorage.setItem('hisaabpro.appMode', 'company');
+    });
+
+    await page.goto('/companies');
+    await page.getByTestId('create-company-btn').click();
+    await page.getByTestId('company-name-input').fill('Metro Retail Pvt Ltd');
+    await page.getByTestId('company-wizard-submit').click();
+    await expect(page.getByTestId('company-wizard-modal')).toBeHidden();
+
+    // Seed Customer + Catalog Stock Item
+    await page.goto('/');
+    await page.getByTestId('ctrl-quick-create-party').click();
+    await page.getByTestId('ctrl-party-name').fill('Retail Buyer');
+    await page.getByTestId('ctrl-party-phone').fill('9876543210');
+    await page.getByTestId('ctrl-party-email').fill('buyer@retail.in');
+    await page.getByTestId('ctrl-party-submit').click();
+    await expect(page.getByTestId('ctrl-party-modal')).toBeHidden();
+
+    await page.getByTestId('ctrl-quick-create-item').click();
+    await page.getByTestId('ctrl-item-name').fill('Smart Router');
+    await page.getByTestId('ctrl-item-rate').fill('1500');
+    await page.getByTestId('ctrl-item-submit').click();
+    await expect(page.getByTestId('ctrl-item-modal')).toBeHidden();
+
+    // 1. Open Purchase Bill -> Upload Bill Photo + Scan Creditor QR -> Add Captured Supplier -> Save
+    await page.getByTestId('ctrl-quick-create-purchase').click();
+    await expect(page.getByTestId('ctrl-bill-modal')).toBeVisible();
+    await expect(page.getByTestId('purchase-capture-panel')).toBeVisible();
+
+    const sampleBillPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC',
+      'base64'
+    );
+    await page.getByTestId('purchase-photo-input').setInputFiles({
+      name: 'creditor-bill.png',
+      mimeType: 'image/png',
+      buffer: sampleBillPng,
+    });
+    await expect(page.getByTestId('purchase-photo-preview')).toBeVisible();
+
+    await page.getByTestId('purchase-qr-scan-btn').click();
+    await expect(page.getByTestId('purchase-qr-modal')).toBeVisible();
+    const creditorQrJson = JSON.stringify({
+      supplierName: 'Bharat Electronics',
+      gstin: '27AAACB1234F1Z9',
+      phone: '9822334455',
+      billNo: 'BE-2027-045',
+      date: '2027-01-01',
+      items: [{ itemName: 'Smart Router', qty: 4, rate: 1100, gstPct: 18 }],
+    });
+    await page.getByTestId('purchase-qr-raw-input').fill(creditorQrJson);
+    await page.getByTestId('purchase-qr-apply-btn').click();
+    await expect(page.getByTestId('purchase-qr-modal')).toBeHidden();
+    await expect(page.getByTestId('ctrl-bill-supplier-inv')).toHaveValue('BE-2027-045');
+
+    // Add captured Supplier cleanly from 1-click prompt
+    await page.getByTestId('purchase-add-captured-supplier-btn').click();
+    await expect(page.getByTestId('ctrl-party-modal')).toBeVisible();
+    await page.getByTestId('ctrl-party-submit').click();
+    await expect(page.getByTestId('ctrl-party-modal')).toBeHidden();
+
+    await page.getByTestId('ctrl-bill-submit').click();
+    await expect(page.getByTestId('ctrl-bill-modal')).toBeHidden();
+
+    await page.goto('/bills');
+    await page.getByTestId('ctrl-bills-tab-purchase').click();
+    await expect(page.getByText('Bharat Electronics').first()).toBeVisible();
+
+    // 2. Sales Voice Entry on Desktop & 360px Mobile (Stocks + Qty + Price spoken/dictated)
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.getByTestId('ctrl-create-bill-btn').click();
+    await expect(page.getByTestId('sales-voice-bar')).toBeVisible();
+
+    await page.getByTestId('sales-voice-input').fill('3 pcs Smart Router price 1650');
+    await page.getByTestId('sales-voice-apply-btn').click();
+    await expect(page.getByTestId('sales-voice-status')).toContainText('Smart Router × 3 @ ₹1650');
+    await expect(page.getByTestId('ctrl-bill-item-rate-0')).toHaveValue('1650');
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+  });
+});

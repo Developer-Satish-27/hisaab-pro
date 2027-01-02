@@ -159,5 +159,57 @@ describe('CtrlBooks Company Mode Repository', () => {
     await setCtrlPartyLost(company.dbName, supplier, false);
     snap = await loadCtrlBooksSnapshot(company);
     expect(snap.lostParties).toHaveLength(0);
+
+    // 7. Create Purchase Bill with attachment/QR metadata -> posts balanced PURCHASE voucher & INCREASES stock
+    const purchaseBill = await saveCtrlBill(company, {
+      kind: 'purchase',
+      customerLedgerId: supplier.id,
+      bankLedgerId: bank.id,
+      taxType: 'intra',
+      billingDateIso: today,
+      invoiceTemplate: 'tally',
+      addToBill: true,
+      supplierInvoiceNo: 'SUP-INV-77',
+      billAttachmentDataUrl: 'data:image/jpeg;base64,ZmFrZQ==',
+      scannedQrRaw: '{"billNo":"SUP-INV-77"}',
+      lines: [
+        {
+          stockItemId: item.id,
+          itemName: item.name,
+          qtyMilli: 3 * QTY_SCALE,
+          ratePaise: 50000, // ₹500
+          unitSymbol: 'NOS',
+          hsnCode: '998314',
+          gstRateBps: 1800,
+        },
+      ],
+    });
+    expect(purchaseBill.kind).toBe('purchase');
+    expect(purchaseBill.billNumber).toMatch(/^PUR-INV-/);
+    expect(purchaseBill.supplierInvoiceNo).toBe('SUP-INV-77');
+    expect(purchaseBill.totalPaise).toBe(177000); // ₹1500 + 18% GST ₹270 = ₹1770
+
+    vouchers = await listVouchersWithEntries(company.dbName);
+    expect(vouchers).toHaveLength(2);
+    const purBundle = vouchers.find((v) => v.voucher.id === purchaseBill.voucherId);
+    expect(purBundle?.voucher.voucherNumber).toMatch(/^PUR-INV-/);
+    const purDr =
+      purBundle?.entries
+        .filter((e) => e.side === 'Dr')
+        .reduce((acc, e) => acc + e.amountPaise, 0) ?? 0;
+    const purCr =
+      purBundle?.entries
+        .filter((e) => e.side === 'Cr')
+        .reduce((acc, e) => acc + e.amountPaise, 0) ?? 0;
+    expect(purDr).toBe(purCr);
+    expect(purDr).toBe(177000);
+
+    snap = await loadCtrlBooksSnapshot(company);
+    expect(snap.purchaseBills).toHaveLength(1);
+    expect(snap.metrics.overallRevenuePaise).toBe(236000); // Sales revenue unchanged
+    expect(snap.metrics.toPayPaise).toBe(197000); // ₹200 opening + ₹1770 purchase payable
+    const updatedItem = snap.items.find((i) => i.item.id === item.id);
+    // Opening 10 - Sales 2 + Purchase 3 = 11 units
+    expect(updatedItem?.currentQtyMilli).toBe(11 * QTY_SCALE);
   });
 });

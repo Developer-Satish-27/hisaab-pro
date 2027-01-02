@@ -22,6 +22,10 @@ import {
 } from '../../data/repositories/ctrlbooksRepository';
 import { useCtrlBooks } from './useCtrlBooks';
 import { InvoicePreviewModal } from './InvoicePreviewModal';
+import { PurchaseCapturePanel } from '../capture/PurchaseCapturePanel';
+import { VoiceSalesBar } from '../capture/VoiceSalesBar';
+import type { CapturedPurchaseBill } from '../capture/purchaseCapture';
+import type { ParsedVoiceSalesItem } from '../capture/voiceSalesParser';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -30,30 +34,47 @@ function formatNumInput(paise: number): string {
   return (paise / 100).toFixed(paise % 100 === 0 ? 0 : 2);
 }
 
+export interface CtrlPartyPrefill {
+  readonly partyType?: 'Customer' | 'Supplier';
+  readonly name?: string;
+  readonly companyName?: string;
+  readonly phone?: string;
+  readonly email?: string;
+  readonly gstin?: string;
+  readonly balanceMode?: 'collect' | 'pay';
+}
+
 export function CtrlPartyModal({
   dbName,
   existing,
+  prefill,
   defaultSalesRep,
   onSaved,
   onClose,
 }: {
   readonly dbName: string;
   readonly existing?: LedgerRecord;
+  readonly prefill?: CtrlPartyPrefill;
   readonly defaultSalesRep: string;
   readonly onSaved: (ledger: LedgerRecord) => Promise<void> | void;
   readonly onClose: () => void;
 }) {
-  const isSupplier = existing?.groupId === 'grp_sundry_creditors';
+  const isSupplier =
+    prefill?.partyType === 'Supplier' || existing?.groupId === 'grp_sundry_creditors';
   const [partyType, setPartyType] = useState<'Customer' | 'Supplier'>(
-    isSupplier ? 'Supplier' : 'Customer'
+    prefill?.partyType ?? (isSupplier ? 'Supplier' : 'Customer')
   );
-  const [name, setName] = useState(existing?.party?.representativeName ?? existing?.name ?? '');
-  const [companyName, setCompanyName] = useState(existing?.party?.companyName ?? '');
-  const [phone, setPhone] = useState(existing?.party?.phone ?? '');
-  const [email, setEmail] = useState(existing?.party?.email ?? '');
+  const [name, setName] = useState(
+    existing?.party?.representativeName ?? existing?.name ?? prefill?.name ?? ''
+  );
+  const [companyName, setCompanyName] = useState(
+    existing?.party?.companyName ?? prefill?.companyName ?? ''
+  );
+  const [phone, setPhone] = useState(existing?.party?.phone ?? prefill?.phone ?? '');
+  const [email, setEmail] = useState(existing?.party?.email ?? prefill?.email ?? '');
   const [country, setCountry] = useState(existing?.party?.country ?? 'India');
   const [address, setAddress] = useState(existing?.party?.address ?? '');
-  const [gstin, setGstin] = useState(existing?.party?.gstin ?? '');
+  const [gstin, setGstin] = useState(existing?.party?.gstin ?? prefill?.gstin ?? '');
   const [salesRepName, setSalesRepName] = useState(
     existing?.party?.salesRepName ?? defaultSalesRep
   );
@@ -61,7 +82,7 @@ export function CtrlPartyModal({
     existing ? formatNumInput(existing.openingBalancePaise) : '0'
   );
   const [balanceMode, setBalanceMode] = useState<'collect' | 'pay'>(
-    existing?.openingBalanceSide === 'Cr' ? 'pay' : 'collect'
+    prefill?.balanceMode ?? (existing?.openingBalanceSide === 'Cr' ? 'pay' : 'collect')
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -772,8 +793,17 @@ export function CtrlBillModal({
   readonly onSaved: () => Promise<void>;
   readonly onClose: () => void;
 }) {
+  const isPurchase = kind === 'purchase';
+  const orderedParties = useMemo(() => {
+    if (!isPurchase) return snapshot.parties;
+    return [...snapshot.parties].sort((a, b) => {
+      if (a.partyType === b.partyType) return a.companyName.localeCompare(b.companyName);
+      return a.partyType === 'Supplier' ? -1 : 1;
+    });
+  }, [isPurchase, snapshot.parties]);
+
   const [customerId, setCustomerId] = useState(
-    existing?.customerLedgerId ?? snapshot.parties[0]?.ledger.id ?? ''
+    existing?.customerLedgerId ?? orderedParties[0]?.ledger.id ?? ''
   );
   const [bankId, setBankId] = useState(existing?.bankLedgerId ?? snapshot.defaultBankId ?? '');
   const [taxType, setTaxType] = useState<'intra' | 'inter'>(existing?.taxType ?? 'intra');
@@ -789,6 +819,12 @@ export function CtrlBillModal({
   const [consigneeAddress, setConsigneeAddress] = useState(existing?.consigneeAddress ?? '');
   const [dispatchDetails, setDispatchDetails] = useState(existing?.dispatchDetails ?? '');
   const [orderNo, setOrderNo] = useState(existing?.orderNo ?? '');
+  const [supplierInvoiceNo, setSupplierInvoiceNo] = useState(existing?.supplierInvoiceNo ?? '');
+  const [billAttachmentDataUrl, setBillAttachmentDataUrl] = useState<string | undefined>(
+    existing?.billAttachmentDataUrl
+  );
+  const [scannedQrRaw, setScannedQrRaw] = useState<string | undefined>(existing?.scannedQrRaw);
+  const [capturedSupplierDraft, setCapturedSupplierDraft] = useState<CtrlPartyPrefill | null>(null);
   const [remark, setRemark] = useState(existing?.remark ?? '');
   const [showInlineParty, setShowInlineParty] = useState(false);
 
@@ -824,10 +860,12 @@ export function CtrlBillModal({
     ];
   });
 
+  const [rowsTouched, setRowsTouched] = useState(Boolean(existing));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const updateRow = (idx: number, patch: Partial<BillRowDraft>) => {
+    setRowsTouched(true);
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
   };
 
@@ -869,10 +907,126 @@ export function CtrlBillModal({
     return { taxable, tax, total: taxable + tax };
   }, [rows]);
 
+  const handlePurchaseCaptured = (captured: CapturedPurchaseBill, nextPhoto?: string) => {
+    if (nextPhoto) setBillAttachmentDataUrl(nextPhoto);
+    if (captured.rawPayload) setScannedQrRaw(captured.rawPayload);
+    if (captured.billingDateIso) setBillingDateIso(captured.billingDateIso);
+    if (captured.billNo) setSupplierInvoiceNo(captured.billNo);
+    if (captured.taxType) setTaxType(captured.taxType);
+
+    if (captured.gstin || captured.supplierName || captured.phone) {
+      const capGstin = captured.gstin?.toUpperCase();
+      const capPhone = captured.phone;
+      const capName = captured.supplierName?.toLowerCase();
+      const matched = snapshot.parties.find((p) => {
+        if (capGstin && p.gstin.toUpperCase() === capGstin) return true;
+        if (capPhone && p.phone === capPhone) return true;
+        if (capName && p.companyName.toLowerCase().includes(capName)) return true;
+        return false;
+      });
+
+      if (matched) {
+        setCustomerId(matched.ledger.id);
+        setCapturedSupplierDraft(null);
+      } else {
+        setCapturedSupplierDraft({
+          partyType: 'Supplier',
+          balanceMode: 'pay',
+          name: captured.supplierName ?? 'Creditor Supplier',
+          companyName: captured.supplierName ?? 'Creditor Supplier',
+          phone: captured.phone ?? '9999999999',
+          email: captured.supplierName
+            ? `${
+                captured.supplierName
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]/g, '')
+                  .slice(0, 14) || 'supplier'
+              }@vendor.local`
+            : 'supplier@vendor.local',
+          gstin: captured.gstin,
+        });
+      }
+    }
+
+    if (captured.items.length > 0) {
+      const mappedRows: BillRowDraft[] = captured.items.map((cap, i) => {
+        const lowerName = cap.itemName.toLowerCase();
+        const catalogHit = snapshot.items.find(
+          (it) =>
+            (cap.hsnCode && it.item.hsnCode === cap.hsnCode) ||
+            it.item.name.toLowerCase().includes(lowerName) ||
+            lowerName.includes(it.item.name.toLowerCase())
+        );
+        return {
+          id: `cap-${String(Date.now())}-${String(i)}`,
+          stockItemId: catalogHit?.item.id ?? '',
+          itemName: catalogHit?.item.name ?? cap.itemName,
+          qty: Math.max(1, cap.qty),
+          rateText: String(cap.rate),
+          unitSymbol: cap.unitSymbol ?? catalogHit?.unitSymbol ?? 'NOS',
+          hsnCode: cap.hsnCode ?? catalogHit?.item.hsnCode ?? '',
+          godownName: catalogHit?.godownName ?? 'Main',
+          gstPctText: String(
+            cap.gstPct ?? (catalogHit ? (catalogHit.item.gstRateBps ?? 0) / 100 : 0)
+          ),
+          batchNo: '',
+        };
+      });
+      setRows(mappedRows);
+    }
+  };
+
+  const handleVoiceItemsAdded = (voiceItems: readonly ParsedVoiceSalesItem[]) => {
+    const newRows: BillRowDraft[] = voiceItems.map((v, i) => {
+      const catalogHit = v.stockItemId
+        ? snapshot.items.find((it) => it.item.id === v.stockItemId)
+        : undefined;
+      return {
+        id: `voice-${String(Date.now())}-${String(i)}`,
+        stockItemId: catalogHit?.item.id ?? '',
+        itemName: catalogHit?.item.name ?? v.itemName,
+        qty: Math.max(1, v.qty),
+        rateText:
+          v.rate !== null
+            ? String(v.rate)
+            : catalogHit
+              ? formatNumInput(catalogHit.item.openingRatePaise)
+              : '0',
+        unitSymbol: v.unitSymbol ?? catalogHit?.unitSymbol ?? 'NOS',
+        hsnCode: v.hsnCode ?? catalogHit?.item.hsnCode ?? '',
+        godownName: v.godownName ?? catalogHit?.godownName ?? 'Main',
+        gstPctText: String(
+          v.gstPct ?? (catalogHit ? (catalogHit.item.gstRateBps ?? 500) / 100 : 5)
+        ),
+        batchNo: '',
+      };
+    });
+
+    setRows((prev) => {
+      const firstRow = prev[0];
+      const isBlankRow =
+        prev.length === 1 &&
+        Boolean(
+          firstRow &&
+          !firstRow.itemName.trim() &&
+          (!firstRow.rateText.trim() || firstRow.rateText === '0')
+        );
+      if ((!rowsTouched && prev.length === 1) || isBlankRow) {
+        return newRows;
+      }
+      return [...prev, ...newRows];
+    });
+    setRowsTouched(true);
+  };
+
   const handleSubmit = async (e: SyntheticEvent) => {
     e.preventDefault();
     if (!customerId) {
-      setError('Please select or add a Customer.');
+      setError(
+        isPurchase
+          ? 'Please select or add a Supplier / Creditor.'
+          : 'Please select or add a Customer.'
+      );
       return;
     }
     setSaving(true);
@@ -905,6 +1059,9 @@ export function CtrlBillModal({
         consigneeAddress,
         dispatchDetails,
         orderNo,
+        supplierInvoiceNo,
+        billAttachmentDataUrl,
+        scannedQrRaw,
         remark,
         lines: parsedLines,
       });
@@ -928,10 +1085,14 @@ export function CtrlBillModal({
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">
             {existing
-              ? 'Edit Bill'
+              ? isPurchase
+                ? 'Edit Purchase Bill'
+                : 'Edit Bill'
               : kind === 'proforma'
                 ? 'Create Proforma Invoice'
-                : 'Create Bill'}
+                : isPurchase
+                  ? 'Create Purchase Bill'
+                  : 'Create Bill'}
           </h2>
           <Button type="button" variant="ghost" size="icon" onClick={onClose}>
             <X className="size-4" aria-hidden="true" />
@@ -944,11 +1105,22 @@ export function CtrlBillModal({
           }}
           className="space-y-4"
         >
-          {/* Customer + Invoice Details */}
+          {isPurchase && (
+            <PurchaseCapturePanel
+              companyGstin={snapshot.company.gstin}
+              photoDataUrl={billAttachmentDataUrl}
+              onPhotoChanged={setBillAttachmentDataUrl}
+              onCaptured={handlePurchaseCaptured}
+            />
+          )}
+
+          {/* Customer / Supplier + Invoice Details */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-border p-3">
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-semibold">Customer *</label>
+            <div className="space-y-2 rounded-xl border border-border p-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold">
+                  {isPurchase ? 'Supplier / Creditor *' : 'Customer *'}
+                </label>
                 <Button
                   type="button"
                   variant="outline"
@@ -959,7 +1131,7 @@ export function CtrlBillModal({
                   }}
                 >
                   <Plus className="mr-1 size-3" aria-hidden="true" />
-                  Add Party
+                  {isPurchase ? 'Add Supplier' : 'Add Party'}
                 </Button>
               </div>
               <select
@@ -970,13 +1142,50 @@ export function CtrlBillModal({
                 className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm"
                 data-testid="ctrl-bill-customer"
               >
-                <option value="">Search customer name or phone...</option>
-                {snapshot.parties.map((p) => (
+                <option value="">
+                  {isPurchase
+                    ? 'Select Supplier / Creditor...'
+                    : 'Search customer name or phone...'}
+                </option>
+                {orderedParties.map((p) => (
                   <option key={p.ledger.id} value={p.ledger.id}>
-                    {p.companyName} ({p.phone})
+                    {p.companyName} ({p.partyType === 'Supplier' ? 'Creditor' : p.phone})
                   </option>
                 ))}
               </select>
+
+              {isPurchase && capturedSupplierDraft && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="w-full text-xs font-semibold"
+                  onClick={() => {
+                    setShowInlineParty(true);
+                  }}
+                  data-testid="purchase-add-captured-supplier-btn"
+                >
+                  + Add Captured Supplier: {capturedSupplierDraft.companyName}
+                  {capturedSupplierDraft.gstin ? ` (${capturedSupplierDraft.gstin})` : ''}
+                </Button>
+              )}
+
+              {isPurchase && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold">
+                    Supplier Bill / Inv No.
+                  </label>
+                  <Input
+                    value={supplierInvoiceNo}
+                    onChange={(e) => {
+                      setSupplierInvoiceNo(e.target.value);
+                    }}
+                    placeholder="Creditor Invoice No."
+                    className="h-10 text-xs"
+                    data-testid="ctrl-bill-supplier-inv"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-2 rounded-xl border border-border p-3 sm:grid-cols-3">
@@ -1122,6 +1331,21 @@ export function CtrlBillModal({
                 className="h-10 text-xs"
               />
             </div>
+          )}
+
+          {!isPurchase && (
+            <VoiceSalesBar
+              catalogItems={snapshot.items.map((it) => ({
+                id: it.item.id,
+                name: it.item.name,
+                unitSymbol: it.unitSymbol,
+                hsnCode: it.item.hsnCode,
+                godownName: it.godownName,
+                openingRatePaise: it.item.openingRatePaise,
+                gstRateBps: it.item.gstRateBps,
+              }))}
+              onAddVoiceItems={handleVoiceItemsAdded}
+            />
           )}
 
           {/* Line Items */}
@@ -1359,7 +1583,9 @@ export function CtrlBillModal({
                   ? 'Save Changes'
                   : kind === 'proforma'
                     ? 'Create Proforma'
-                    : 'Create Bill'}
+                    : isPurchase
+                      ? 'Save Purchase Bill'
+                      : 'Create Bill'}
             </Button>
           </div>
         </form>
@@ -1367,9 +1593,14 @@ export function CtrlBillModal({
         {showInlineParty && (
           <CtrlPartyModal
             dbName={snapshot.company.dbName}
+            prefill={
+              capturedSupplierDraft ??
+              (isPurchase ? { partyType: 'Supplier', balanceMode: 'pay' } : undefined)
+            }
             defaultSalesRep={snapshot.company.name}
             onSaved={async (ledger) => {
               setShowInlineParty(false);
+              setCapturedSupplierDraft(null);
               setCustomerId(ledger.id);
               await onSaved();
             }}

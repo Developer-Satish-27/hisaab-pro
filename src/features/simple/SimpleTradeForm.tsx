@@ -11,6 +11,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { PurchaseCapturePanel } from '../capture/PurchaseCapturePanel';
+import { VoiceSalesBar } from '../capture/VoiceSalesBar';
+import type { CapturedPurchaseBill } from '../capture/purchaseCapture';
+import type { ParsedVoiceSalesItem } from '../capture/voiceSalesParser';
 import { SimpleQuickPartyModal } from './SimpleQuickPartyModal';
 
 interface SimpleTradeFormProps {
@@ -39,8 +43,70 @@ export function SimpleTradeForm({
   const [narration, setNarration] = useState<string>('');
   const [showMore, setShowMore] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [billPhotoDataUrl, setBillPhotoDataUrl] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const handleSimplePurchaseCaptured = (captured: CapturedPurchaseBill, nextPhoto?: string) => {
+    if (nextPhoto) setBillPhotoDataUrl(nextPhoto);
+    if (captured.billingDateIso) setDateIso(captured.billingDateIso);
+    if (captured.billNo) setReferenceNo(captured.billNo);
+    const totalFromItems = captured.items.reduce((s, it) => s + it.qty * it.rate, 0);
+    const finalTotal = captured.totalAmount ?? totalFromItems;
+    if (finalTotal > 0) {
+      setAmountText(finalTotal.toFixed(finalTotal % 1 === 0 ? 0 : 2));
+    }
+    if (captured.supplierName) {
+      const targetName = captured.supplierName.toLowerCase();
+      const matchedParty = snapshot.suppliers.find(
+        (s) =>
+          s.name.toLowerCase().includes(targetName) || targetName.includes(s.name.toLowerCase())
+      );
+      if (matchedParty) {
+        setPaymentMode('credit');
+        setPartyLedgerId(matchedParty.id);
+      }
+      if (!narration.trim()) {
+        setNarration(`${captured.supplierName}${captured.billNo ? ` (${captured.billNo})` : ''}`);
+      }
+    }
+    const firstCaptured = captured.items[0];
+    if (firstCaptured && snapshot.items.length > 0) {
+      const matchedItem = snapshot.items.find(
+        (it) =>
+          it.item.name.toLowerCase().includes(firstCaptured.itemName.toLowerCase()) ||
+          firstCaptured.itemName.toLowerCase().includes(it.item.name.toLowerCase())
+      );
+      if (matchedItem) {
+        setSelectedItemId(matchedItem.item.id);
+        setQtyText(String(firstCaptured.qty));
+      }
+    }
+  };
+
+  const handleSimpleVoiceAdd = (items: readonly ParsedVoiceSalesItem[], rawTranscript: string) => {
+    const first = items[0];
+    if (!first) return;
+    if (first.stockItemId) {
+      setSelectedItemId(first.stockItemId);
+    }
+    setQtyText(String(first.qty));
+    const unitRate =
+      first.rate ??
+      (first.stockItemId
+        ? (snapshot.items.find((it) => it.item.id === first.stockItemId)?.defaultRatePaise ?? 0) /
+          100
+        : 0);
+    const total = items.reduce((sum, it) => sum + it.qty * (it.rate ?? unitRate), 0);
+    if (total > 0) {
+      setAmountText(total.toFixed(total % 1 === 0 ? 0 : 2));
+    }
+    if (!narration.trim()) {
+      setNarration(
+        items.map((it) => `${it.itemName} x ${String(it.qty)}`).join(', ') || rawTranscript
+      );
+    }
+  };
 
   const parties: readonly LedgerRecord[] =
     kind === 'sale' ? snapshot.customers : snapshot.suppliers;
@@ -154,6 +220,26 @@ export function SimpleTradeForm({
 
       <CardContent>
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+          {kind === 'purchase' && (
+            <PurchaseCapturePanel
+              photoDataUrl={billPhotoDataUrl}
+              onPhotoChanged={setBillPhotoDataUrl}
+              onCaptured={handleSimplePurchaseCaptured}
+            />
+          )}
+
+          {kind === 'sale' && (
+            <VoiceSalesBar
+              catalogItems={snapshot.items.map((it) => ({
+                id: it.item.id,
+                name: it.item.name,
+                unitSymbol: it.unitSymbol,
+                openingRatePaise: it.defaultRatePaise,
+              }))}
+              onAddVoiceItems={handleSimpleVoiceAdd}
+            />
+          )}
+
           {/* Settlement toggle */}
           <div className="space-y-2">
             <span className="block text-sm font-semibold">{t('simple.form.howPaidLabel')}</span>

@@ -44,7 +44,12 @@ export function InvoicePreviewModal({
   const [downloading, setDownloading] = useState(false);
 
   const docType = initialKindOverride ?? bill.kind;
-  const docTitle = docType === 'proforma' ? 'PROFORMA INVOICE' : 'TAX INVOICE';
+  const docTitle =
+    docType === 'proforma'
+      ? 'PROFORMA INVOICE'
+      : docType === 'purchase'
+        ? 'PURCHASE BILL'
+        : 'TAX INVOICE';
   const isIntra = bill.taxType === 'intra';
   const halfTax = Math.floor(bill.taxPaise / 2);
   const sgstTax = bill.taxPaise - halfTax;

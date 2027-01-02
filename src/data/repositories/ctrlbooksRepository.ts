@@ -114,6 +114,7 @@ export interface CtrlBooksSnapshot {
   readonly units: readonly UnitRecord[];
   readonly godownNames: readonly string[];
   readonly bills: readonly CtrlBillRecord[];
+  readonly purchaseBills: readonly CtrlBillRecord[];
   readonly proformas: readonly CtrlBillRecord[];
   readonly upcomingRenewals: readonly CtrlBillRecord[];
   readonly salesReps: readonly string[];
@@ -181,6 +182,7 @@ export async function loadCtrlBooksSnapshot(company: CompanyRecord): Promise<Ctr
   });
 
   const bills = sortedBillsAll.filter((b) => b.kind === 'tax_invoice');
+  const purchaseBills = sortedBillsAll.filter((b) => b.kind === 'purchase');
   const proformas = sortedBillsAll.filter((b) => b.kind === 'proforma');
 
   const invoiceCountByParty = new Map<string, number>();
@@ -358,6 +360,7 @@ export async function loadCtrlBooksSnapshot(company: CompanyRecord): Promise<Ctr
     units,
     godownNames,
     bills,
+    purchaseBills,
     proformas,
     upcomingRenewals,
     salesReps: [...salesRepsSet].sort((a, b) => a.localeCompare(b)),
@@ -675,6 +678,9 @@ export interface SaveCtrlBillInput {
   readonly consigneeAddress?: string;
   readonly dispatchDetails?: string;
   readonly orderNo?: string;
+  readonly supplierInvoiceNo?: string;
+  readonly billAttachmentDataUrl?: string;
+  readonly scannedQrRaw?: string;
   readonly remark?: string;
   readonly lines: readonly {
     readonly stockItemId?: string;
@@ -711,6 +717,29 @@ async function ensureSalesAndTaxLedgers(dbName: string, needsTax: boolean) {
   const sgst = ledgers.find((l) => l.taxLedgerRole === 'sgst_output');
   const igst = ledgers.find((l) => l.taxLedgerRole === 'igst_output');
   return { sales, cgst, sgst, igst };
+}
+
+async function ensurePurchaseAndTaxLedgers(dbName: string, needsTax: boolean) {
+  let ledgers = await listLedgers(dbName);
+  let purchase = ledgers.find((l) => l.groupId === DEFAULT_GROUP_IDS.PURCHASE_ACCOUNTS);
+  if (!purchase) {
+    purchase = await createLedger(dbName, {
+      name: 'Purchase Account',
+      groupId: DEFAULT_GROUP_IDS.PURCHASE_ACCOUNTS,
+      openingBalancePaise: 0,
+    });
+    ledgers = [...ledgers, purchase];
+  }
+
+  if (needsTax) {
+    await createStandardTaxLedgers(dbName, { includeTds: false });
+    ledgers = await listLedgers(dbName);
+  }
+
+  const cgst = ledgers.find((l) => l.taxLedgerRole === 'cgst_input');
+  const sgst = ledgers.find((l) => l.taxLedgerRole === 'sgst_input');
+  const igst = ledgers.find((l) => l.taxLedgerRole === 'igst_input');
+  return { purchase, cgst, sgst, igst };
 }
 
 export async function saveCtrlBill(
@@ -764,72 +793,138 @@ export async function saveCtrlBill(
   const year = input.billingDateIso.slice(0, 4) || '2026';
   const sameKindCount =
     existingBills.filter((b) => b.kind === input.kind && !b.isDeleted).length + 1;
+  const prefix =
+    input.kind === 'proforma' ? 'PI-INV' : input.kind === 'purchase' ? 'PUR-INV' : 'TAX-INV';
   const billNumber =
-    existing?.billNumber ??
-    `${input.kind === 'proforma' ? 'PI-INV' : 'TAX-INV'}-${year}-${String(sameKindCount).padStart(3, '0')}`;
+    existing?.billNumber ?? `${prefix}-${year}-${String(sameKindCount).padStart(3, '0')}`;
 
   let voucherId = existing?.voucherId;
-  if (input.kind === 'tax_invoice' && input.addToBill) {
-    const { sales, cgst, sgst, igst } = await ensureSalesAndTaxLedgers(
-      company.dbName,
-      taxPaise > 0
-    );
-
-    const entries: { ledgerId: string; side: 'Dr' | 'Cr'; amountPaise: Paise }[] = [
-      { ledgerId: customer.id, side: 'Dr', amountPaise: totalPaise },
-    ];
-    if (taxablePaise > 0) {
-      entries.push({ ledgerId: sales.id, side: 'Cr', amountPaise: taxablePaise });
-    }
-    if (taxPaise > 0) {
-      if (input.taxType === 'intra' && cgst && sgst) {
-        const cgstAmt = Math.floor(taxPaise / 2);
-        const sgstAmt = taxPaise - cgstAmt;
-        if (cgstAmt > 0) entries.push({ ledgerId: cgst.id, side: 'Cr', amountPaise: cgstAmt });
-        if (sgstAmt > 0) entries.push({ ledgerId: sgst.id, side: 'Cr', amountPaise: sgstAmt });
-      } else if (igst) {
-        entries.push({ ledgerId: igst.id, side: 'Cr', amountPaise: taxPaise });
-      } else {
-        // Fallback: credit Sales if tax ledger unavailable
-        entries[1] = { ledgerId: sales.id, side: 'Cr', amountPaise: totalPaise };
-      }
-    }
-
+  if ((input.kind === 'tax_invoice' || input.kind === 'purchase') && input.addToBill) {
+    const isPurchase = input.kind === 'purchase';
     const defaultUnitId = units[0]?.id ?? (await ensureUnitBySymbol(company.dbName, 'NOS')).id;
-    const stockLines = computedLines
-      .filter((l) => Boolean(l.stockItemId))
-      .map((l) => ({
-        stockItemId: l.stockItemId as string,
-        godownId: DEFAULT_GODOWN_ID,
-        direction: 'out' as const,
-        enteredQtyMilli: l.qtyMilli,
-        enteredUnitId: defaultUnitId,
-        baseQtyMilli: l.qtyMilli,
-        ratePaise: l.ratePaise,
-        discountBps: 0,
-        amountPaise: l.taxablePaise,
-      }));
 
-    const draft: VoucherDraft = {
-      voucherTypeCode: 'SALES',
-      dateIso: input.billingDateIso,
-      voucherNumber: billNumber,
-      referenceNo: input.orderNo?.trim() || undefined,
-      narration: input.remark?.trim() || `Tax Invoice ${billNumber} - ${customer.name}`,
-      entries,
-      stockLines: stockLines.length > 0 ? stockLines : undefined,
-      billAllocations: customer.isBillWise
-        ? [
-            {
-              ledgerId: customer.id,
-              side: 'Dr',
-              type: 'New Ref',
-              refName: billNumber,
-              amountPaise: totalPaise,
-            },
-          ]
-        : undefined,
-    };
+    let draft: VoucherDraft;
+    if (isPurchase) {
+      const { purchase, cgst, sgst, igst } = await ensurePurchaseAndTaxLedgers(
+        company.dbName,
+        taxPaise > 0
+      );
+
+      const entries: { ledgerId: string; side: 'Dr' | 'Cr'; amountPaise: Paise }[] = [];
+      if (taxablePaise > 0) {
+        entries.push({ ledgerId: purchase.id, side: 'Dr', amountPaise: taxablePaise });
+      }
+      if (taxPaise > 0) {
+        if (input.taxType === 'intra' && cgst && sgst) {
+          const cgstAmt = Math.floor(taxPaise / 2);
+          const sgstAmt = taxPaise - cgstAmt;
+          if (cgstAmt > 0) entries.push({ ledgerId: cgst.id, side: 'Dr', amountPaise: cgstAmt });
+          if (sgstAmt > 0) entries.push({ ledgerId: sgst.id, side: 'Dr', amountPaise: sgstAmt });
+        } else if (igst) {
+          entries.push({ ledgerId: igst.id, side: 'Dr', amountPaise: taxPaise });
+        } else {
+          entries[0] = { ledgerId: purchase.id, side: 'Dr', amountPaise: totalPaise };
+        }
+      }
+      entries.push({ ledgerId: customer.id, side: 'Cr', amountPaise: totalPaise });
+
+      const stockLines = computedLines
+        .filter((l) => Boolean(l.stockItemId))
+        .map((l) => ({
+          stockItemId: l.stockItemId as string,
+          godownId: DEFAULT_GODOWN_ID,
+          direction: 'in' as const,
+          enteredQtyMilli: l.qtyMilli,
+          enteredUnitId: defaultUnitId,
+          baseQtyMilli: l.qtyMilli,
+          ratePaise: l.ratePaise,
+          discountBps: 0,
+          amountPaise: l.taxablePaise,
+        }));
+
+      draft = {
+        voucherTypeCode: 'PURCHASE',
+        dateIso: input.billingDateIso,
+        voucherNumber: billNumber,
+        referenceNo: input.supplierInvoiceNo?.trim() || input.orderNo?.trim() || undefined,
+        narration:
+          input.remark?.trim() ||
+          `Purchase Bill ${input.supplierInvoiceNo?.trim() || billNumber} - ${customer.name}`,
+        entries,
+        stockLines: stockLines.length > 0 ? stockLines : undefined,
+        billAllocations: customer.isBillWise
+          ? [
+              {
+                ledgerId: customer.id,
+                side: 'Cr',
+                type: 'New Ref',
+                refName: input.supplierInvoiceNo?.trim() || billNumber,
+                amountPaise: totalPaise,
+              },
+            ]
+          : undefined,
+      };
+    } else {
+      const { sales, cgst, sgst, igst } = await ensureSalesAndTaxLedgers(
+        company.dbName,
+        taxPaise > 0
+      );
+
+      const entries: { ledgerId: string; side: 'Dr' | 'Cr'; amountPaise: Paise }[] = [
+        { ledgerId: customer.id, side: 'Dr', amountPaise: totalPaise },
+      ];
+      if (taxablePaise > 0) {
+        entries.push({ ledgerId: sales.id, side: 'Cr', amountPaise: taxablePaise });
+      }
+      if (taxPaise > 0) {
+        if (input.taxType === 'intra' && cgst && sgst) {
+          const cgstAmt = Math.floor(taxPaise / 2);
+          const sgstAmt = taxPaise - cgstAmt;
+          if (cgstAmt > 0) entries.push({ ledgerId: cgst.id, side: 'Cr', amountPaise: cgstAmt });
+          if (sgstAmt > 0) entries.push({ ledgerId: sgst.id, side: 'Cr', amountPaise: sgstAmt });
+        } else if (igst) {
+          entries.push({ ledgerId: igst.id, side: 'Cr', amountPaise: taxPaise });
+        } else {
+          // Fallback: credit Sales if tax ledger unavailable
+          entries[1] = { ledgerId: sales.id, side: 'Cr', amountPaise: totalPaise };
+        }
+      }
+
+      const stockLines = computedLines
+        .filter((l) => Boolean(l.stockItemId))
+        .map((l) => ({
+          stockItemId: l.stockItemId as string,
+          godownId: DEFAULT_GODOWN_ID,
+          direction: 'out' as const,
+          enteredQtyMilli: l.qtyMilli,
+          enteredUnitId: defaultUnitId,
+          baseQtyMilli: l.qtyMilli,
+          ratePaise: l.ratePaise,
+          discountBps: 0,
+          amountPaise: l.taxablePaise,
+        }));
+
+      draft = {
+        voucherTypeCode: 'SALES',
+        dateIso: input.billingDateIso,
+        voucherNumber: billNumber,
+        referenceNo: input.orderNo?.trim() || undefined,
+        narration: input.remark?.trim() || `Tax Invoice ${billNumber} - ${customer.name}`,
+        entries,
+        stockLines: stockLines.length > 0 ? stockLines : undefined,
+        billAllocations: customer.isBillWise
+          ? [
+              {
+                ledgerId: customer.id,
+                side: 'Dr',
+                type: 'New Ref',
+                refName: billNumber,
+                amountPaise: totalPaise,
+              },
+            ]
+          : undefined,
+      };
+    }
 
     if (voucherId) {
       await updateVoucher(company.dbName, voucherId, draft);
@@ -859,6 +954,9 @@ export async function saveCtrlBill(
     consigneeAddress: input.consigneeAddress?.trim() || undefined,
     dispatchDetails: input.dispatchDetails?.trim() || undefined,
     orderNo: input.orderNo?.trim() || undefined,
+    supplierInvoiceNo: input.supplierInvoiceNo?.trim() || undefined,
+    billAttachmentDataUrl: input.billAttachmentDataUrl || undefined,
+    scannedQrRaw: input.scannedQrRaw?.trim() || undefined,
     remark: input.remark?.trim() || undefined,
     taxablePaise,
     taxPaise,

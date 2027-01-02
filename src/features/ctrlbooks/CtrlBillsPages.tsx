@@ -31,6 +31,7 @@ import { Input } from '@/components/ui/input';
 
 export function CtrlAllBillsPage() {
   const { snapshot, openBillModal, openPreviewModal, refresh } = useCtrlBooks();
+  const [billTab, setBillTab] = useState<'sales' | 'purchase'>('sales');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | CtrlBillStatus>('all');
   const [repFilter, setRepFilter] = useState('all');
@@ -45,16 +46,21 @@ export function CtrlAllBillsPage() {
     const q = search.trim().toLowerCase();
     const today = todayIso();
     const min30 = addDaysIso(today, -30);
+    const sourceList = billTab === 'purchase' ? snapshot.purchaseBills : snapshot.bills;
 
-    return snapshot.bills.filter((b) => {
+    return sourceList.filter((b) => {
       if (statusFilter !== 'all' && b.status !== statusFilter) return false;
       if (repFilter !== 'all' && b.salesRepName !== repFilter) return false;
       if (dateFilter === 'today' && b.billingDateIso !== today) return false;
       if (dateFilter === 'last30' && b.billingDateIso < min30) return false;
       if (!q) return true;
-      return b.billNumber.toLowerCase().includes(q) || b.customerName.toLowerCase().includes(q);
+      return (
+        b.billNumber.toLowerCase().includes(q) ||
+        b.customerName.toLowerCase().includes(q) ||
+        (b.supplierInvoiceNo?.toLowerCase().includes(q) ?? false)
+      );
     });
-  }, [snapshot, search, statusFilter, repFilter, dateFilter]);
+  }, [snapshot, billTab, search, statusFilter, repFilter, dateFilter]);
 
   if (!snapshot) {
     return (
@@ -140,6 +146,19 @@ export function CtrlAllBillsPage() {
           </Button>
           <Button
             type="button"
+            variant="outline"
+            className="min-h-[44px]"
+            onClick={() => {
+              setBillTab('purchase');
+              openBillModal('purchase');
+            }}
+            data-testid="ctrl-create-purchase-btn"
+          >
+            <Plus className="mr-1.5 size-4 text-emerald-700" aria-hidden="true" />
+            Purchase Bill
+          </Button>
+          <Button
+            type="button"
             className="min-h-[44px]"
             onClick={() => {
               openBillModal('tax_invoice');
@@ -150,6 +169,34 @@ export function CtrlAllBillsPage() {
             Create Bill
           </Button>
         </div>
+      </div>
+
+      {/* Sales Invoices vs Purchase Bills tabs */}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={billTab === 'sales' ? 'default' : 'outline'}
+          className="min-h-[40px]"
+          onClick={() => {
+            setBillTab('sales');
+          }}
+          data-testid="ctrl-bills-tab-sales"
+        >
+          Sales Invoices ({String(snapshot.bills.length)})
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={billTab === 'purchase' ? 'default' : 'outline'}
+          className="min-h-[40px]"
+          onClick={() => {
+            setBillTab('purchase');
+          }}
+          data-testid="ctrl-bills-tab-purchase"
+        >
+          Purchase Bills ({String(snapshot.purchaseBills.length)})
+        </Button>
       </div>
 
       {/* Filters matching video */}
@@ -260,7 +307,7 @@ export function CtrlAllBillsPage() {
                             size="sm"
                             title="Edit"
                             onClick={() => {
-                              openBillModal('tax_invoice', bill);
+                              openBillModal(bill.kind, bill);
                             }}
                           >
                             <Pencil className="size-4" aria-hidden="true" />

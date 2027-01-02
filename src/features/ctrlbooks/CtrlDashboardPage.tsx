@@ -142,8 +142,8 @@ export function CtrlDashboardPage() {
         </Card>
       </div>
 
-      {/* 5 Quick Action Tiles */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {/* 6 Quick Action Tiles */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <button
           type="button"
           onClick={() => {
@@ -158,6 +158,23 @@ export function CtrlDashboardPage() {
           <div>
             <p className="text-sm font-bold text-foreground">Create Bill</p>
             <p className="text-[11px] text-muted-foreground">New Tax Invoice</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            openBillModal('purchase');
+          }}
+          className="flex min-h-[82px] items-center gap-3 rounded-xl border border-border bg-card p-3.5 text-left shadow-sm transition hover:border-teal-400 hover:shadow"
+          data-testid="ctrl-quick-create-purchase"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+            <FileSpreadsheet className="size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-foreground">Purchase Bill</p>
+            <p className="text-[11px] text-muted-foreground">Photo &amp; QR Scan</p>
           </div>
         </button>
 
@@ -215,7 +232,7 @@ export function CtrlDashboardPage() {
         <button
           type="button"
           onClick={openTeamModal}
-          className="col-span-2 flex min-h-[82px] items-center gap-3 rounded-xl border border-border bg-card p-3.5 text-left shadow-sm transition hover:border-purple-400 hover:shadow sm:col-span-1"
+          className="flex min-h-[82px] items-center gap-3 rounded-xl border border-border bg-card p-3.5 text-left shadow-sm transition hover:border-purple-400 hover:shadow"
           data-testid="ctrl-quick-create-team"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">

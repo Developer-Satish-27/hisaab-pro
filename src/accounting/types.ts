@@ -442,7 +442,7 @@ export interface SettingRecord {
 
 export type CtrlInvoiceTemplate = 'minimal' | 'tally' | 'modern' | 'classic' | 'wholesale';
 export type CtrlBillStatus = 'approved' | 'pending_approval' | 'correction';
-export type CtrlBillKind = 'tax_invoice' | 'proforma';
+export type CtrlBillKind = 'tax_invoice' | 'proforma' | 'purchase';
 
 export interface CtrlBillLineRecord {
   readonly id: string;
@@ -481,6 +481,9 @@ export interface CtrlBillRecord {
   readonly consigneeAddress?: string;
   readonly dispatchDetails?: string;
   readonly orderNo?: string;
+  readonly supplierInvoiceNo?: string;
+  readonly billAttachmentDataUrl?: string;
+  readonly scannedQrRaw?: string;
   readonly remark?: string;
   readonly taxablePaise: Paise;
   readonly taxPaise: Paise;
